@@ -61,8 +61,6 @@ export default function OpportunityDetail({ opportunityId, returnTo }) {
       <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="relative aspect-[1200/420] max-h-[420px] min-h-48 overflow-hidden bg-slate-900">
           <Image src={banner} alt={isKQ ? "Kenya Airways Careers" : "PrideConnect community opportunity"} fill unoptimized sizes="(max-width: 768px) 100vw, 960px" className="object-cover" priority />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/10" />
-          <span className="absolute bottom-5 left-5 rounded-full border border-white/30 bg-slate-950/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">{isKQ ? "Kenya Airways Careers" : "Community opportunity"}</span>
         </div>
         <div className="p-5 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">{opportunity.type || "Opportunity"}</p>

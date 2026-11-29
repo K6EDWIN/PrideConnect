@@ -373,10 +373,8 @@ function OpportunitiesContent() {
                     key={o.id}
                     className="card overflow-hidden p-0 transition hover:border-slate-300"
                   >
-                    <Link href={`/opportunities/${encodeURIComponent(o.id)}?returnTo=${encodeURIComponent(opportunityReturnTo)}`} className="group relative block aspect-[1200/420] overflow-hidden bg-slate-900">
-                      <Image src={o.imageUrl || (o.sourceUrl ? "/opportunity-kq-careers.svg" : "/community-post.svg")} alt={o.sourceUrl ? "Kenya Airways Careers opportunity" : "PrideConnect community opportunity"} width={1200} height={420} unoptimized className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.025]" />
-                      <span className="absolute left-4 top-4 rounded-full border border-white/30 bg-slate-950/65 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">{o.sourceUrl ? "Kenya Airways Careers" : "Community opportunity"}</span>
-                      <span className="absolute bottom-4 right-4 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800">View details →</span>
+                    <Link href={`/opportunities/${encodeURIComponent(o.id)}?returnTo=${encodeURIComponent(opportunityReturnTo)}`} aria-label={`View details for ${o.title}`} className="group block aspect-[1200/420] overflow-hidden bg-slate-900">
+                      <Image src={o.imageUrl || (o.sourceUrl ? "/opportunity-kq-careers.svg" : "/community-post.svg")} alt={o.sourceUrl ? "Kenya Airways Careers opportunity banner" : "PrideConnect community opportunity banner"} width={1200} height={420} unoptimized className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.025]" />
                     </Link>
                     <div className="p-5">
                     <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
