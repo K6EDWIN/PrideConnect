@@ -505,6 +505,7 @@ function EventsContent() {
                       </div>}
                       <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
                         <div className="min-w-0 flex-1">
+                          <span className="mb-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">Community event</span>
                           <h3 className="font-bold text-base text-slate-900"><Link href={`/events/${encodeURIComponent(e.id)}?returnTo=${encodeURIComponent(eventReturnTo)}`} className="hover:text-[#a30d25]">{e.title}</Link></h3>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
                             <span className="flex items-center gap-1">

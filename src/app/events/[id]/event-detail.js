@@ -85,7 +85,10 @@ export default function EventDetail({ eventId, returnTo }) {
         <div className="p-5 sm:p-8">
           <div className="flex flex-col gap-5 border-b border-slate-200 pb-6 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">Events &amp; masterclasses</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">Community event</span>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">Events &amp; masterclasses</p>
+              </div>
               <h1 className="mt-2 break-words text-3xl font-bold leading-tight text-slate-950 sm:text-4xl">{event.title}</h1>
               <p className="mt-3 text-sm text-slate-600">Organised by <span className="font-semibold text-slate-800">{event.createdByName}</span></p>
             </div>

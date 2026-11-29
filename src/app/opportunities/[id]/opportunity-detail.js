@@ -63,7 +63,10 @@ export default function OpportunityDetail({ opportunityId, returnTo }) {
           <Image src={banner} alt={isKQ ? "Kenya Airways Careers" : "PrideConnect community opportunity"} fill unoptimized sizes="(max-width: 768px) 100vw, 960px" className="object-cover" priority />
         </div>
         <div className="p-5 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">{opportunity.type || "Opportunity"}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${isKQ ? "bg-red-50 text-[#a30d25]" : "bg-emerald-50 text-emerald-800"}`}>{isKQ ? "Kenya Airways Careers" : "Community post"}</span>
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">{opportunity.type || "Opportunity"}</p>
+          </div>
           <h1 className="mt-2 break-words text-3xl font-bold leading-tight text-slate-950 sm:text-4xl">{opportunity.title}</h1>
           <p className="mt-3 text-sm text-slate-600">{isKQ ? "Published by" : "Shared by"} <span className="font-semibold text-slate-800">{poster}</span></p>
           <div className="mt-5 flex flex-wrap gap-2 text-sm">{opportunity.division && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700">{opportunity.division}</span>}{opportunity.location && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700">{opportunity.location}</span>}{opportunity.employmentType && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700">{opportunity.employmentType}</span>}{deadline && <span className="rounded-full bg-amber-50 px-3 py-1.5 text-amber-900">Apply by {deadline.toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" })}</span>}</div>
