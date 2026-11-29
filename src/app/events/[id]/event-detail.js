@@ -79,15 +79,16 @@ export default function EventDetail({ eventId, returnTo }) {
     <main className="app-page mx-auto max-w-5xl">
       <Link href={returnTo} className="mb-5 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50"><span aria-hidden="true">←</span> Back to Events</Link>
       <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="relative aspect-[1200/420] max-h-[420px] min-h-48 overflow-hidden bg-slate-900">
+          <div className="relative aspect-[1200/420] max-h-[420px] min-h-48 overflow-hidden bg-slate-900">
           <Image src={cover} alt={`${event.title} event cover`} fill unoptimized sizes="(max-width: 768px) 100vw, 960px" className="object-cover" priority />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10" />
-          <span className="absolute bottom-5 left-5 rounded-full border border-white/30 bg-slate-950/55 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white backdrop-blur">Community event</span>
         </div>
         <div className="p-5 sm:p-8">
           <div className="flex flex-col gap-5 border-b border-slate-200 pb-6 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">Events &amp; masterclasses</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">Community event</span>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-[#c8102e]">Events &amp; masterclasses</p>
+              </div>
               <h1 className="mt-2 break-words text-3xl font-bold leading-tight text-slate-950 sm:text-4xl">{event.title}</h1>
               <p className="mt-3 text-sm text-slate-600">Organised by <span className="font-semibold text-slate-800">{event.createdByName}</span></p>
             </div>
