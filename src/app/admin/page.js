@@ -110,6 +110,7 @@ export default function AdminPage() {
   const [userSearch, setUserSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL"); // ALL, VERIFIED, UNVERIFIED, SUSPENDED
+  const [sortOrder, setSortOrder] = useState("newest");
 
   // Recommender Live Simulation State
   const [simTargetUserId, setSimTargetUserId] = useState("");
@@ -140,9 +141,11 @@ export default function AdminPage() {
     const results = await Promise.allSettled([
       fetch("/api/admin/stats").then((response) => readApiJson(response, "Could not load statistics")),
       fetch("/api/admin/reports?status=OPEN&page=1&pageSize=1").then((response) => readApiJson(response, "Could not load open reports")),
+      fetch("/api/admin/invitations").then((response) => readApiJson(response, "Could not load administrators")),
     ]);
     if (results[0].status === "fulfilled") setStats(results[0].value);
     if (results[1].status === "fulfilled") setOpenReports(results[1].value.total);
+    if (results[2].status === "fulfilled") setAdminAccess(results[2].value);
   }, []);
 
   useEffect(() => {
@@ -208,6 +211,7 @@ export default function AdminPage() {
           q: userSearch,
           role: roleFilter,
           status: statusFilter,
+          sort: sortOrder,
           page: String(usersPage),
         });
         const response = await fetch(`/api/admin/users?${query}`, { signal: controller.signal });
@@ -225,7 +229,7 @@ export default function AdminPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [status, session?.user?.role, activeTab, userSearch, roleFilter, statusFilter, usersPage, usersRetry]);
+  }, [status, session?.user?.role, activeTab, userSearch, roleFilter, statusFilter, sortOrder, usersPage, usersRetry]);
 
   useEffect(() => {
     if (status !== "authenticated" || session?.user?.role !== "ADMIN" || activeTab !== "recommender") return undefined;
@@ -542,7 +546,7 @@ export default function AdminPage() {
       )}
 
       <AdminHeader activeTab={activeTab} onTab={setActiveTab} session={session}
-        onLogout={() => signOut({ callbackUrl: "/login" })} stats={stats} openReports={openReports} />
+        onLogout={() => signOut({ callbackUrl: "/login" })} stats={stats} openReports={openReports} admins={adminAccess.admins} />
 
       {/* ============================================================== */}
       {/* 3. MAIN TAB CONTENT AREA                                      */}
@@ -1299,13 +1303,15 @@ export default function AdminPage() {
         {activeTab === "stakeholders" && (
           <StakeholderDirectory failures={bulkFailures} onDismissFailures={() => setBulkFailures([])} users={users} total={usersTotal} page={usersPage} pages={usersTotalPages}
             loading={usersLoading} error={usersError} search={userSearch} roleFilter={roleFilter}
-            statusFilter={statusFilter} busy={Boolean(pendingUserId) || bulkBusy}
+            statusFilter={statusFilter} sortOrder={sortOrder} busy={Boolean(pendingUserId) || bulkBusy}
             onSearch={(value) => { setUsersPage(1); setUserSearch(value); }}
             onRole={(value) => { setUsersPage(1); setRoleFilter(value); }}
             onStatus={(value) => { setUsersPage(1); setStatusFilter(value); }}
+            onSort={(value) => { setUsersPage(1); setSortOrder(value); }}
             onPage={setUsersPage}
-            onReset={() => { setUsersPage(1); setUserSearch(""); setRoleFilter("ALL"); setStatusFilter("ALL"); }}
+            onReset={() => { setUsersPage(1); setUserSearch(""); setRoleFilter("ALL"); setStatusFilter("ALL"); setSortOrder("newest"); }}
             onRetry={() => setUsersRetry((value) => value + 1)}
+            onInviteAdmin={() => setActiveTab("admins")}
             onAction={async (id, action) => {
               await runAction(id, action);
               setUsersRetry((value) => value + 1);

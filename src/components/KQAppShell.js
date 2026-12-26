@@ -97,17 +97,49 @@ export default function KQAppShell({ children }) {
     router.push(target);
   };
 
+  const [navQuery, setNavQuery] = useState("");
+  const pageTitles = [
+    ["/admin/frequent-flyers", "Asante reviews"],
+    ["/recommendations", "Matches"],
+    ["/directory", "Directory"],
+    ["/requests", "Requests"],
+    ["/messages", "Messages"],
+    ["/notifications", "Notifications"],
+    ["/flight-reconnect", "Flight reconnect"],
+    ["/opportunities", "Opportunities"],
+    ["/events", "Events"],
+    ["/admin/profile", "Profile"],
+    ["/profile", "Profile"],
+  ];
+  const pageTitle = pageTitles.find(([href]) => pathname === href || pathname.startsWith(`${href}/`))?.[1] || "Workspace";
+  const primaryAction = pathname.startsWith("/recommendations")
+    ? { href: "/directory", label: "Browse directory" }
+    : { href: "/recommendations", label: "View matches" };
+
+  const submitNavSearch = (event) => {
+    event.preventDefault();
+    const query = navQuery.trim();
+    router.push(query ? `/directory?q=${encodeURIComponent(query)}` : "/directory");
+  };
+
   return (
     <div className="shell">
       <a className="app-skip-link" href="#main-content">Skip to main content</a>
       {/* Sidebar Navigation */}
       <aside className="sidebar">
-        <div className="flex items-center justify-between mb-5 px-1">
-          <KQLogo light />
-          <span className="px-2 py-0.5 rounded-full bg-[#13283f] text-[#d5e4fa] text-[10px] font-mono tracking-wider">
-            v2.4
-          </span>
+        <div className="sidebar-brand">
+          <KQLogo />
         </div>
+
+        <form className="sidebar-search" onSubmit={submitNavSearch}>
+          <Icon name="search" size={15} />
+          <input
+            aria-label="Search the directory"
+            placeholder="Search"
+            value={navQuery}
+            onChange={(event) => setNavQuery(event.target.value)}
+          />
+        </form>
 
         <nav className="flex-1 overflow-y-auto">
           {navSections.map((section, idx) => (
@@ -151,27 +183,26 @@ export default function KQAppShell({ children }) {
                   size="sm"
                   role={session.user.role}
                 />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#071626]" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
               </div>
               <div className="truncate flex-1 min-w-0">
-                <b className="truncate text-white text-xs block font-semibold leading-tight">
+                <b className="truncate text-slate-900 text-xs block font-semibold leading-tight">
                   {session.user.name || session.user.email?.split("@")[0]}
                 </b>
-                <small className="text-[#94a3b8] text-[11px] block truncate leading-tight mt-0.5">
+                <small className="text-slate-500 text-[11px] block truncate leading-tight mt-0.5">
                   {roleLabels[session.user.role] || "Verified Member"}
                 </small>
               </div>
             </Link>
 
-            {/* Dedicated Log Out button in sidebar */}
             <button
               type="button"
               onClick={() => signOut({ callbackUrl: "/login" })}
               title="Log out of Kenya Airways PrideConnect"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0e2740] hover:bg-[#c8102e] text-slate-300 hover:text-white text-xs font-semibold transition ml-2 shrink-0 border border-[#1e3a5f] hover:border-transparent cursor-pointer shadow-xs"
+              aria-label="Log out"
+              className="sidebar-logout"
             >
-              <Icon name="logout" size={14} />
-              <span className="text-[11px] font-medium hidden 2xl:inline">Log out</span>
+              <Icon name="logout" size={15} />
             </button>
           </div>
         )}
@@ -212,18 +243,11 @@ export default function KQAppShell({ children }) {
             )}
           </div>
 
-          {/* Desktop Left: Enterprise Status Indicator */}
-          <div className="hidden lg:flex items-center gap-2.5 text-xs text-slate-500 font-medium">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="font-semibold text-slate-700">Kenya Airways Pride Centre</span>
-            <span className="text-slate-300">|</span>
-            <span className="text-slate-500">Enterprise Network</span>
+          <div className="shell-title">
+            <h1>{pageTitle}</h1>
+            {pageTitle === "Notifications" && unreadCount > 0 && <span>{unreadCount}</span>}
           </div>
 
-          {/* Header Action Tools */}
           <div className="header-right flex items-center gap-2.5">
             <ViewModeToggle compact />
             <Link
@@ -268,15 +292,9 @@ export default function KQAppShell({ children }) {
                 </Link>
 
                 {/* Primary Visible Header Log Out Button */}
-                <button
-                  type="button"
-                  onClick={() => signOut({ callbackUrl: "/login" })}
-                  title="Log out of PrideConnect"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-red-200 hover:bg-red-50 text-slate-700 hover:text-[#c8102e] text-xs font-semibold transition cursor-pointer shadow-xs"
-                >
-                  <Icon name="logout" size={14} className="text-slate-500 group-hover:text-[#c8102e]" />
-                  <span>Log out</span>
-                </button>
+                <Link href={primaryAction.href} className="shell-cta">
+                  {primaryAction.label}
+                </Link>
               </div>
             ) : (
               <Link href="/login" className="btn btn-primary btn-sm">
@@ -286,7 +304,7 @@ export default function KQAppShell({ children }) {
           </div>
         </header>
 
-        <main id="main-content" className="flex-1 bg-[#f8fafc]">{children}</main>
+        <main id="main-content" className="flex-1">{children}</main>
       </div>
     </div>
   );

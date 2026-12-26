@@ -144,6 +144,93 @@ export function Icon({ name, size = 18, className = "" }) {
         <circle cx="12" cy="12" r="3" />
       </>
     ),
+    download: (
+      <>
+        <path d="M12 4v12m0 0-4-4m4 4 4-4" />
+        <path d="M5 18v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" />
+      </>
+    ),
+    sort: (
+      <>
+        <path d="m7 4-3 3h6L7 4ZM7 4v16" />
+        <path d="m17 20 3-3h-6l3 3Zm0 0V4" />
+      </>
+    ),
+    sliders: (
+      <>
+        <line x1="4" y1="7" x2="20" y2="7" />
+        <line x1="4" y1="12" x2="20" y2="12" />
+        <line x1="4" y1="17" x2="20" y2="17" />
+        <circle cx="9" cy="7" r="2" fill="currentColor" stroke="none" />
+        <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none" />
+        <circle cx="10" cy="17" r="2" fill="currentColor" stroke="none" />
+      </>
+    ),
+    more: (
+      <>
+        <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      </>
+    ),
+    list: (
+      <>
+        <path d="M8 6h13M8 12h13M8 18h13" />
+        <circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none" />
+        <circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none" />
+        <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none" />
+      </>
+    ),
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </>
+    ),
+    plus: <path d="M12 5v14M5 12h14" />,
+    info: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 16v-4M12 8h.01" />
+      </>
+    ),
+    settings: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1.09H21a2 2 0 1 1 0 4h-.09c-.74.07-1.25.49-1.51 1.09Z" />
+      </>
+    ),
+    chevronDown: <path d="m6 9 6 6 6-6" />,
+    chevronsUpDown: (
+      <>
+        <path d="m8 9 4-4 4 4" />
+        <path d="m8 15 4 4 4-4" />
+      </>
+    ),
+    trendUp: <path d="m22 7-8.5 8.5-5-5L2 17M16 7h6v6" />,
+    trendDown: <path d="m22 17-8.5-8.5-5 5L2 7M16 17h6v-6" />,
+    share: (
+      <>
+        <path d="M15 14l5-5-5-5" />
+        <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
+      </>
+    ),
+    userCheck: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M3 20c0-3.8 2.4-6.5 6-6.5s6 2.7 6 6.5" />
+        <path d="m16 11 2 2 4-4" />
+      </>
+    ),
+    userX: (
+      <>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M3 20c0-3.8 2.4-6.5 6-6.5s6 2.7 6 6.5" />
+        <path d="m17 9 4 4m0-4-4 4" />
+      </>
+    ),
   };
 
   return (

@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import KQAppShell from "@/components/KQAppShell";
+import Sparkline from "@/components/Sparkline";
 import { Button, Tag, Avatar } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
 import { readApiResponse } from "@/lib/read-api-response";
@@ -15,6 +16,52 @@ const ROLE_LABELS = {
   FREQUENT_FLYER: "Frequent Flyer • Asante",
   ADMIN: "System Administrator",
 };
+
+function scoreSeries(recommendations) {
+  const scores = recommendations.map((item) => item.rankingPercent ?? item.matchPercent ?? 0);
+  if (scores.length < 2) return scores.length ? [scores[0], scores[0]] : [0, 0];
+  const size = Math.ceil(scores.length / 6);
+  return Array.from({ length: 6 }, (_, index) => {
+    const slice = scores.slice(index * size, (index + 1) * size);
+    if (!slice.length) return 0;
+    return slice.reduce((sum, value) => sum + value, 0) / slice.length;
+  });
+}
+
+function MatchSummary({ recommendations, meta, welcomeMessage, welcomeName }) {
+  const matchCount = recommendations.length;
+  const strong = recommendations.filter((item) => (item.rankingPercent ?? item.matchPercent) >= 75).length;
+  const mentors = recommendations.filter((item) => item.mentorshipRole === "MENTOR").length;
+  const average = matchCount
+    ? Math.round(recommendations.reduce((sum, item) => sum + (item.rankingPercent ?? item.matchPercent ?? 0), 0) / matchCount)
+    : 0;
+  const strongShare = matchCount ? Math.round((strong / matchCount) * 100) : 0;
+  const series = scoreSeries(recommendations);
+  const tiles = [
+    ["Matches", matchCount, strong ? `${strong} strong` : "In this view", "up", "#16a34a", series],
+    ["Strong fits", strong, matchCount ? `${strongShare}% of matches` : "No matches yet", strongShare >= 25 ? "up" : "flat", "#f97316", series.map((value) => value >= 75 ? value : value * 0.45)],
+    ["Mentors", mentors, "Open to guide", "flat", "#0f766e", series],
+    ["Avg. score", `${average}%`, `Relevance influence ${meta.ranking?.relevanceRankingInfluence ?? 0}%`, average >= 60 ? "up" : "flat", "#c8102e", series],
+  ];
+
+  return (
+    <section className="dash-summary" aria-label="Match summary">
+      <p className="dash-welcome">{welcomeMessage}, {welcomeName}. These figures come from the people ranked for you right now.</p>
+      <div className="dash-kpis">
+        {tiles.map(([label, value, hint, tone, color, values]) => (
+          <div className="dash-kpi" key={label}>
+            <div>
+              <span>{label}</span>
+              <strong>{value}</strong>
+              <small className={tone}>{hint}</small>
+            </div>
+            <Sparkline values={values} color={color} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const TEMPLATE_MESSAGES = [
   {
@@ -215,7 +262,7 @@ export default function RecommendationsPage() {
   if (loading) {
     return (
       <KQAppShell>
-        <div className="app-page space-y-6">
+        <div className="app-page smart-matches-page space-y-6">
           <div className="h-56 rounded-2xl bg-gradient-to-r from-slate-200 to-slate-100 animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[1, 2, 3, 4].map((i) => (
@@ -253,95 +300,8 @@ export default function RecommendationsPage() {
 
   return (
     <KQAppShell>
-      <div className="app-page space-y-6">
-        {/* ========================================================= */}
-        {/* ATMOSPHERIC COMMAND HEADER (STITCH REDESIGN)               */}
-        {/* ========================================================= */}
-        <section className="relative rounded-2xl overflow-hidden shadow-xl bg-gradient-to-r from-[#071626] via-[#0b2138] to-[#0e2740] text-white p-6 sm:p-8">
-          {/* Ambient Flight Vector Graphics */}
-          <div className="absolute inset-0 pointer-events-none opacity-20 overflow-hidden" aria-hidden="true">
-            <svg className="w-full h-full" fill="none" preserveAspectRatio="none" viewBox="0 0 1000 320">
-              <path d="M-50,280 C200,240 450,90 750,130 C900,150 1050,40 1150,20" stroke="#d5e4fa" strokeDasharray="6 6" strokeWidth="1.5" />
-              <path d="M-20,310 C280,290 520,180 820,190 C960,195 1060,110 1120,70" stroke="#c8102e" strokeWidth="2" />
-              <circle cx="750" cy="130" fill="#ffffff" r="4" />
-              <circle cx="750" cy="130" fill="#c8102e" r="2" />
-              <circle cx="450" cy="180" fill="#34d399" r="3.5" />
-            </svg>
-          </div>
-
-          <div className="relative z-10 flex flex-col gap-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#13283f] text-[#d5e4fa] text-xs font-mono tracking-wider shadow-inner">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>LIVE ADAPTIVE MATCHING ENGINE</span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white" style={{ color: "#ffffff" }}>
-                  {welcomeMessage}, {welcomeName}.
-                </h1>
-                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-                  AI-driven stakeholder matchmaking connecting Kenya Airways alumni, flight operations, and corporate specialists across technical competencies and mentorship goals.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.push(session?.user?.role === "ADMIN" ? "/admin/profile" : "/profile")}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition backdrop-blur-xs"
-                >
-                  <Icon name="profile" size={14} />
-                  <span>Improve Profile</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/directory")}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#c8102e] hover:bg-[#a00d24] text-white text-xs font-semibold transition shadow-md"
-                >
-                  <Icon name="search" size={14} />
-                  <span>Browse Directory</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Metrics Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-[#05111e]/60 rounded-xl p-4 backdrop-blur-md border border-white/5">
-              <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Candidate Universe</span>
-                <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-xl sm:text-2xl font-bold text-white">{recommendations.length}</span>
-                  <span className="text-xs text-slate-400">Evaluated</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">High Affinity</span>
-                <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-xl sm:text-2xl font-bold text-emerald-400">
-                    {recommendations.filter((r) => (r.rankingPercent ?? r.matchPercent) >= 75).length}
-                  </span>
-                  <span className="text-xs text-slate-400">Top Matches</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Matching Engine</span>
-                <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="text-xl sm:text-2xl font-bold text-white">Hybrid ML</span>
-                  <span className="text-xs text-emerald-400 font-mono">Active</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Learned ranking inputs</span>
-                <div className="mt-0.5 flex flex-col">
-                  <span className="text-sm font-bold text-amber-300">Member relevance {meta.ranking?.relevanceRankingInfluence ?? 0}%</span>
-                  <span className="text-xs text-slate-400">NCF up to {meta.ranking?.ncfRankingInfluence ?? 0}% · acceptance stays separate</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+      <div className="app-page smart-matches-page space-y-6">
+        <MatchSummary recommendations={recommendations} meta={meta} welcomeMessage={welcomeMessage} welcomeName={welcomeName} />
 
         {/* Filter Toolbar */}
         <div className="card p-5 sm:p-6 space-y-4 rounded-2xl border border-slate-200/80 bg-white shadow-xs">
@@ -447,18 +407,18 @@ export default function RecommendationsPage() {
                 <article
                   key={item.userId}
                   data-recommendation-id={item.recommendationId}
-                  className="group relative bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between space-y-5"
+                  className="smart-match-card group relative bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between space-y-5"
                 >
                   <div className="space-y-4">
                     {/* Header: Role Tag + Match Affinity Tile */}
-                    <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
+                    <div className="smart-match-topline flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
                       <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
                         <Icon name="flight" size={13} className="text-[#0e2740]" />
                         <span>{roleDisplay}</span>
                       </span>
 
                       {/* Stitch Score Affinity Tile */}
-                      <div className="flex flex-col items-end gap-1 bg-emerald-50/80 border border-emerald-200/70 px-3 py-1.5 rounded-xl shadow-2xs">
+                      <div className="smart-match-ranking flex flex-col items-end gap-1 bg-emerald-50/80 border border-emerald-200/70 px-3 py-1.5 rounded-xl shadow-2xs">
                         <div className="flex items-baseline gap-1">
                           <span className="text-base sm:text-lg font-bold text-emerald-800 font-mono">
                             {rankingPercent === 0 ? "New" : `${rankingPercent}%`}
@@ -475,7 +435,7 @@ export default function RecommendationsPage() {
                     </div>
 
                     {/* Member Profile Info */}
-                    <div className="flex items-start gap-4">
+                    <div className="smart-match-profile flex items-start gap-4">
                       <div className="relative shrink-0">
                         <Avatar name={item.fullName} size="lg" role={item.role} />
                         <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-[10px] text-white">
@@ -507,7 +467,7 @@ export default function RecommendationsPage() {
                     </div>
 
                     {/* Breakdown Scores */}
-                    <div className="p-4 bg-slate-50/90 border border-slate-200/80 rounded-xl space-y-2.5 text-xs">
+                    <div className="smart-match-scores p-4 bg-slate-50/90 border border-slate-200/80 rounded-xl space-y-2.5 text-xs">
                       <div className="flex items-center justify-between text-slate-600">
                         <span className="font-medium">Predicted acceptance probability:</span>
                         <b className="font-mono text-slate-900">
@@ -624,7 +584,7 @@ export default function RecommendationsPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
+                  <div className="smart-match-actions pt-4 border-t border-slate-100 flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => {
