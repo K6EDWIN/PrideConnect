@@ -568,7 +568,7 @@ export default function AdminPage() {
   const contentBaseline = models.find((model) => model.name?.includes("Content-Based"));
 
   return (
-    <div className="admin-console pc-admin-workspace">
+    <div className="pc-admin-workspace">
       {/* Toast Notification */}
       {toastMessage && (
         <div role="status" aria-live="polite" className={`fixed bottom-6 right-6 z-50 max-w-[min(92vw,26rem)] text-white px-4 py-3 rounded-xl shadow-2xl border text-xs flex items-center gap-2 ${toastKind === "error" ? "bg-red-950 border-red-700" : "bg-[#071626] border-slate-700"}`}>
@@ -580,6 +580,7 @@ export default function AdminPage() {
 
       <AdminHeader activeTab={activeTab} onTab={setActiveTab} session={session}
         onLogout={() => signOut({ callbackUrl: "/login" })} stats={stats} openReports={openReports} admins={adminAccess.admins}
+        showStats={activeTab === "stakeholders"}
         onStatSelect={(target) => {
           if (target === "reports") { setActiveTab("reports"); return; }
           setActiveTab("stakeholders");

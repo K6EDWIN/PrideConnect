@@ -38,6 +38,7 @@ export default function AdminRouteShell({ title, activeTab = "stakeholders", chi
         onLogout={() => signOut({ callbackUrl: "/login" })}
         stats={stats}
         openReports={openReports}
+        showStats={false}
         onStatSelect={selectStat}
       />
       <main className="pc-admin-main pc-admin-route-main" aria-label={`${title} workspace`}>
