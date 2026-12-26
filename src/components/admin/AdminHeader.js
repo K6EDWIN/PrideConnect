@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Avatar, KQLogo } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
@@ -40,12 +40,6 @@ const NAV_GROUPS = [
   { key: "governance", label: "Governance" },
 ];
 
-const WORKSPACE_LINKS = [
-  { href: "/recommendations", label: "Member Portal", dot: "#c8102e" },
-  { href: "/admin/profile", label: "Admin Profile", dot: "#16a34a" },
-  { href: "/notifications", label: "Notifications", dot: "#f59e0b" },
-];
-
 export function AdminStats({ stats, openReports, onSelect }) {
   const total = stats?.totalUsers;
   const verified = stats?.verifiedUsers;
@@ -84,22 +78,7 @@ export default function AdminHeader({
   onStatSelect,
   showStats = true,
 }) {
-  const [query, setQuery] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState({});
-  const [workspacesOpen, setWorkspacesOpen] = useState(true);
-  const searchInputRef = useRef(null);
-
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
-      const tag = event.target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || event.target?.isContentEditable) return;
-      event.preventDefault();
-      searchInputRef.current?.focus();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const toggleGroup = (key) => {
     setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -116,19 +95,6 @@ export default function AdminHeader({
           ? admins.length
           : null;
 
-  const trimmedQuery = query.trim().toLowerCase();
-  const visibleTabs = ADMIN_TABS.filter(([, label, description]) =>
-    `${label} ${description}`.toLowerCase().includes(trimmedQuery)
-  );
-
-  const badgeForTab = (key) => {
-    if (key === "stakeholders" && typeof stats?.totalUsers === "number") return { value: stats.totalUsers, tone: "neutral" };
-    if (key === "reports" && typeof openReports === "number" && openReports > 0) return { value: openReports, tone: "alert" };
-    if (key === "admins" && admins.length > 0) return { value: admins.length, tone: "neutral" };
-    return null;
-  };
-
-
   return (
     <>
       <aside className="pc-admin-sidebar">
@@ -143,29 +109,10 @@ export default function AdminHeader({
           </Link>
         </div>
 
-        <form className="pc-admin-side-search" onSubmit={(event) => event.preventDefault()}>
-          <Icon name="search" size={14} />
-          <input
-            ref={searchInputRef}
-            aria-label="Filter workspace sections"
-            placeholder="Search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          {query ? (
-            <button type="button" className="pc-admin-kbd-clear" aria-label="Clear section filter" onClick={() => setQuery("")}>
-              <Icon name="close" size={12} />
-            </button>
-          ) : (
-            <kbd className="pc-admin-kbd" aria-hidden="true">/</kbd>
-          )}
-        </form>
-
         <div className="pc-admin-side-scroll">
           {NAV_GROUPS.map((group) => {
-            const groupTabs = visibleTabs.filter((item) => item[4] === group.key);
-            if (!groupTabs.length) return null;
-            const isOpen = trimmedQuery ? true : !collapsedGroups[group.key];
+            const groupTabs = ADMIN_TABS.filter((item) => item[4] === group.key);
+            const isOpen = !collapsedGroups[group.key];
             return (
               <div className="pc-admin-nav-group" key={group.key}>
                 <button
@@ -180,7 +127,6 @@ export default function AdminHeader({
                 {isOpen && (
                   <nav className="pc-admin-nav" aria-label={`${group.label} navigation`}>
                     {groupTabs.map(([key, label, , icon]) => {
-                      const badge = badgeForTab(key);
                       return (
                         <button
                           key={key}
@@ -190,11 +136,6 @@ export default function AdminHeader({
                         >
                           <Icon name={icon} size={16} />
                           <span className="pc-admin-nav-text">{label}</span>
-                          {badge && (
-                            <span className={`pc-admin-nav-badge ${badge.tone}`}>
-                              {badge.value > 999 ? "999+" : badge.value}
-                            </span>
-                          )}
                         </button>
                       );
                     })}
@@ -204,33 +145,6 @@ export default function AdminHeader({
             );
           })}
 
-          {!visibleTabs.length && <p className="pc-admin-side-empty">No sections match that search.</p>}
-
-          {!trimmedQuery && (
-            <div className="pc-admin-nav-group pc-admin-workspaces">
-              <div className="pc-admin-workspaces-head">
-                <button
-                  type="button"
-                  className="pc-admin-side-label"
-                  aria-expanded={workspacesOpen}
-                  onClick={() => setWorkspacesOpen((open) => !open)}
-                >
-                  <Icon name="chevronDown" size={12} className={`pc-admin-group-chevron ${workspacesOpen ? "open" : ""}`} />
-                  <span>Quick Access</span>
-                </button>
-              </div>
-              {workspacesOpen && (
-                <div className="pc-admin-workspace-links">
-                  {WORKSPACE_LINKS.map((item) => (
-                    <Link key={item.href} href={item.href} className="pc-admin-workspace-link">
-                      <span className="pc-admin-workspace-dot" style={{ backgroundColor: item.dot }} aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         <details className="pc-admin-account">
@@ -246,7 +160,6 @@ export default function AdminHeader({
             <Icon name="more" size={16} className="pc-admin-account-more" />
           </summary>
           <div className="pc-admin-account-menu">
-            <Link href="/admin/profile"><Icon name="profile" size={14} /><span>Admin profile</span></Link>
             <Link href="/recommendations"><Icon name="sparkles" size={14} /><span>Member view</span></Link>
             <div className="pc-admin-account-mode"><span>Theme</span><ViewModeToggle compact /></div>
             <button type="button" className="pc-admin-account-logout" onClick={onLogout}>
@@ -267,15 +180,6 @@ export default function AdminHeader({
             <div className="pc-admin-mode-switch">
               <ViewModeToggle compact />
             </div>
-            <button
-              type="button"
-              className="pc-admin-icon"
-              aria-label="View recommender benchmarks"
-              title="Model benchmarks"
-              onClick={() => onTab("model")}
-            >
-              <Icon name="info" size={16} />
-            </button>
             <Link href="/admin/profile" className="pc-admin-icon" aria-label="Admin profile settings" title="Admin profile settings">
               <Icon name="settings" size={16} />
             </Link>
@@ -283,11 +187,6 @@ export default function AdminHeader({
               <Icon name="bell" size={16} />
               {typeof openReports === "number" && openReports > 0 && <span className="pc-admin-bell-dot" aria-hidden="true" />}
             </Link>
-
-            <button type="button" className="pc-admin-share" onClick={() => onTab("admins")}>
-              <Icon name="share" size={14} />
-              <span>Share Access</span>
-            </button>
           </div>
         </div>
         {showStats && <AdminStats stats={stats} openReports={openReports} onSelect={onStatSelect} />}
