@@ -135,16 +135,12 @@
   color: #fff;
   text-align: center;
 }
-.sidebar-airline-footer strong {
-  font-size: 19px;
-  font-style: italic;
-  font-weight: 800;
-  letter-spacing: -.025em;
-}
-.sidebar-airline-footer span {
-  font-family: Georgia, serif;
-  font-size: 13px;
-  font-style: italic;
+.sidebar-airline-logo {
+  width: min(100%, 220px);
+  height: 58px;
+  object-fit: cover;
+  object-position: center;
+  filter: grayscale(1) brightness(0) invert(1);
 }
 .sidebar-airline-footer::before {
   content: "";
