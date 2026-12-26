@@ -24,6 +24,8 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+const futureEventDate = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
 function post(url, body) {
   return new Request(url, {
     method: "POST",
@@ -41,13 +43,14 @@ describe("event and opportunity publishing", () => {
 
   it("publishes an event with its banner and sends a private member announcement", async () => {
     process.env.APP_URL = "https://prideconnect.example";
+    const eventDate = futureEventDate();
     prisma.event.create.mockResolvedValue({
       id: "event-1",
       title: "Aviation Careers Evening",
       description: "Meet the operations team.",
       location: "Nairobi",
       bannerUrl: "https://example.public.blob.vercel-storage.com/banner.webp",
-      eventDate: new Date("2026-12-01T15:00:00.000Z"),
+      eventDate: new Date(eventDate),
     });
     prisma.user.findMany.mockResolvedValue([{ email: "one@example.com" }, { email: "two@example.com" }]);
 
@@ -55,7 +58,7 @@ describe("event and opportunity publishing", () => {
       title: "Aviation Careers Evening",
       description: "Meet the operations team.",
       location: "Nairobi",
-      eventDate: "2026-12-01T15:00:00.000Z",
+      eventDate,
       bannerUrl: "https://example.public.blob.vercel-storage.com/banner.webp",
     }));
     const data = await response.json();
@@ -78,12 +81,13 @@ describe("event and opportunity publishing", () => {
 
   it("keeps the event published and logs a failed background announcement", async () => {
     process.env.APP_URL = "https://prideconnect.example";
-    prisma.event.create.mockResolvedValue({ id: "event-2", title: "Community Forum", description: null, location: null, bannerUrl: null, eventDate: new Date("2026-12-01T15:00:00.000Z") });
+    const eventDate = futureEventDate();
+    prisma.event.create.mockResolvedValue({ id: "event-2", title: "Community Forum", description: null, location: null, bannerUrl: null, eventDate: new Date(eventDate) });
     prisma.user.findMany.mockResolvedValue([{ email: "one@example.com" }]);
     sendAppEmail.mockRejectedValueOnce(new Error("mail server unavailable"));
 
     const response = await createEvent(post("http://localhost:3000/api/events", {
-      title: "Community Forum", eventDate: "2026-12-01T15:00:00.000Z",
+      title: "Community Forum", eventDate,
     }));
     const data = await response.json();
     const loggedError = vi.spyOn(console, "error").mockImplementation(() => {});
