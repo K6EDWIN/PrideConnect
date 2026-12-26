@@ -4,7 +4,6 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import KQAppShell from "@/components/KQAppShell";
-import Sparkline from "@/components/Sparkline";
 import { Button, Tag, Avatar } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
 import { readApiResponse } from "@/lib/read-api-response";
@@ -17,45 +16,32 @@ const ROLE_LABELS = {
   ADMIN: "System Administrator",
 };
 
-function scoreSeries(recommendations) {
-  const scores = recommendations.map((item) => item.rankingPercent ?? item.matchPercent ?? 0);
-  if (scores.length < 2) return scores.length ? [scores[0], scores[0]] : [0, 0];
-  const size = Math.ceil(scores.length / 6);
-  return Array.from({ length: 6 }, (_, index) => {
-    const slice = scores.slice(index * size, (index + 1) * size);
-    if (!slice.length) return 0;
-    return slice.reduce((sum, value) => sum + value, 0) / slice.length;
-  });
-}
-
-function MatchSummary({ recommendations, meta, welcomeMessage, welcomeName }) {
+function MatchSummary({ recommendations, welcomeMessage, welcomeName }) {
   const matchCount = recommendations.length;
-  const strong = recommendations.filter((item) => (item.rankingPercent ?? item.matchPercent) >= 75).length;
+  const strong = recommendations.filter((item) => item.matchPercent >= 75).length;
   const mentors = recommendations.filter((item) => item.mentorshipRole === "MENTOR").length;
   const average = matchCount
-    ? Math.round(recommendations.reduce((sum, item) => sum + (item.rankingPercent ?? item.matchPercent ?? 0), 0) / matchCount)
+    ? Math.round(recommendations.reduce((sum, item) => sum + (item.matchPercent ?? 0), 0) / matchCount)
     : 0;
   const strongShare = matchCount ? Math.round((strong / matchCount) * 100) : 0;
-  const series = scoreSeries(recommendations);
   const tiles = [
-    ["Matches", matchCount, strong ? `${strong} strong` : "In this view", "up", "#16a34a", series],
-    ["Strong fits", strong, matchCount ? `${strongShare}% of matches` : "No matches yet", strongShare >= 25 ? "up" : "flat", "#f97316", series.map((value) => value >= 75 ? value : value * 0.45)],
-    ["Mentors", mentors, "Open to guide", "flat", "#0f766e", series],
-    ["Avg. score", `${average}%`, `Relevance influence ${meta.ranking?.relevanceRankingInfluence ?? 0}%`, average >= 60 ? "up" : "flat", "#c8102e", series],
+    ["Matches", matchCount, "Available with current filters"],
+    ["Strong fits", strong, `${strongShare}% score at least 75%`],
+    ["Mentors", mentors, "Open to guide"],
+    ["Average match", `${average}%`, "Average match score across these matches"],
   ];
 
   return (
-    <section className="dash-summary" aria-label="Match summary">
-      <p className="dash-welcome">{welcomeMessage}, {welcomeName}. These figures come from the people ranked for you right now.</p>
+    <section className="dash-summary smart-match-summary" aria-label="Match summary">
+      <div className="smart-matches-heading">
+        <p className="dash-welcome">{welcomeMessage}, {welcomeName}. Here are people ranked for you right now.</p>
+      </div>
       <div className="dash-kpis">
-        {tiles.map(([label, value, hint, tone, color, values]) => (
+        {tiles.map(([label, value, hint]) => (
           <div className="dash-kpi" key={label}>
-            <div>
-              <span>{label}</span>
-              <strong>{value}</strong>
-              <small className={tone}>{hint}</small>
-            </div>
-            <Sparkline values={values} color={color} />
+            <span>{label}</span>
+            <strong>{value}</strong>
+            <small>{hint}</small>
           </div>
         ))}
       </div>
@@ -168,7 +154,7 @@ export default function RecommendationsPage() {
           item.skills.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase())));
 
       const matchesRole = roleFilter === "ALL" || item.role === roleFilter;
-      const matchesScore = (item.rankingPercent ?? item.matchPercent) >= minScore;
+      const matchesScore = (item.matchPercent ?? 0) >= minScore;
       const matchesMentorship =
         mentorshipFilter === "ALL" || item.mentorshipRole === mentorshipFilter;
 
@@ -262,8 +248,13 @@ export default function RecommendationsPage() {
   if (loading) {
     return (
       <KQAppShell>
-        <div className="app-page smart-matches-page space-y-6">
-          <div className="h-56 rounded-2xl bg-gradient-to-r from-slate-200 to-slate-100 animate-pulse" />
+        <div className="app-page smart-matches-page space-y-6" aria-busy="true" aria-label="Loading matches">
+          <div className="smart-match-summary-skeleton">
+            <div className="h-5 w-28 rounded bg-slate-200 animate-pulse" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[1, 2, 3, 4].map((i) => <div key={i} className="h-28 rounded-xl bg-slate-100 animate-pulse" />)}
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-64 rounded-2xl bg-white border border-slate-200 p-6 space-y-4 animate-pulse">
@@ -301,10 +292,10 @@ export default function RecommendationsPage() {
   return (
     <KQAppShell>
       <div className="app-page smart-matches-page space-y-6">
-        <MatchSummary recommendations={recommendations} meta={meta} welcomeMessage={welcomeMessage} welcomeName={welcomeName} />
+        <MatchSummary recommendations={filteredMatches} welcomeMessage={welcomeMessage} welcomeName={welcomeName} />
 
         {/* Filter Toolbar */}
-        <div className="card p-5 sm:p-6 space-y-4 rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+        <div className="card smart-match-toolbar p-5 sm:p-6 space-y-4 rounded-2xl border border-slate-200/80 bg-white shadow-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-center">
             {/* Search Input */}
             <div className="lg:col-span-5 relative">
@@ -314,6 +305,7 @@ export default function RecommendationsPage() {
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
               />
               <input
+                aria-label="Search matches by stakeholder name, skill, or department"
                 placeholder="Search by stakeholder name, skill, or department..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -324,6 +316,7 @@ export default function RecommendationsPage() {
             {/* Role Filter */}
             <div className="lg:col-span-3">
               <select
+                aria-label="Filter matches by stakeholder role"
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-[#c8102e] text-slate-700 cursor-pointer"
@@ -339,6 +332,7 @@ export default function RecommendationsPage() {
             {/* Mentorship Filter */}
             <div className="lg:col-span-2">
               <select
+                aria-label="Filter matches by mentorship role"
                 value={mentorshipFilter}
                 onChange={(e) => setMentorshipFilter(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-[#c8102e] text-slate-700 cursor-pointer"
@@ -356,6 +350,7 @@ export default function RecommendationsPage() {
                 <span className="font-mono text-[#c8102e]">{minScore}%</span>
               </div>
               <input
+                aria-label="Minimum match score"
                 type="range"
                 min="0"
                 max="90"
@@ -401,13 +396,13 @@ export default function RecommendationsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filteredMatches.map((item) => {
               const roleDisplay = ROLE_LABELS[item.role] || item.role;
-              const rankingPercent = item.rankingPercent ?? item.matchPercent;
+              const matchPercent = Math.max(0, Math.min(100, Number(item.matchPercent) || 0));
 
               return (
                 <article
                   key={item.userId}
                   data-recommendation-id={item.recommendationId}
-                  className="smart-match-card group relative bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between space-y-5"
+                  className="smart-match-card group relative bg-white rounded-2xl border border-slate-200/90 shadow-sm transition-all duration-200 p-6 sm:p-7 flex flex-col justify-between space-y-5"
                 >
                   <div className="space-y-4">
                     {/* Header: Role Tag + Match Affinity Tile */}
@@ -417,18 +412,17 @@ export default function RecommendationsPage() {
                         <span>{roleDisplay}</span>
                       </span>
 
-                      {/* Stitch Score Affinity Tile */}
-                      <div className="smart-match-ranking flex flex-col items-end gap-1 bg-emerald-50/80 border border-emerald-200/70 px-3 py-1.5 rounded-xl shadow-2xs">
+                      <div className="smart-match-ranking flex flex-col items-end gap-1 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
                         <div className="flex items-baseline gap-1">
-                          <span className="text-base sm:text-lg font-bold text-emerald-800 font-mono">
-                            {rankingPercent === 0 ? "New" : `${rankingPercent}%`}
+                          <span className="text-base sm:text-lg font-bold text-slate-900 font-mono">
+                            {matchPercent}%
                           </span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Ranking score</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">Match score</span>
                         </div>
-                        <div className="w-20 h-1.5 bg-emerald-200/70 rounded-full overflow-hidden">
+                        <div className="w-20 h-1.5 bg-slate-200 rounded-full overflow-hidden" aria-hidden="true">
                           <div
-                            className="bg-emerald-600 h-full rounded-full transition-all duration-500"
-                            style={{ width: `${rankingPercent || 15}%` }}
+                            className="bg-[#c8102e] h-full rounded-full"
+                            style={{ width: `${matchPercent}%` }}
                           />
                         </div>
                       </div>
@@ -466,66 +460,32 @@ export default function RecommendationsPage() {
                       </div>
                     </div>
 
-                    {/* Breakdown Scores */}
-                    <div className="smart-match-scores p-4 bg-slate-50/90 border border-slate-200/80 rounded-xl space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between text-slate-600">
-                        <span className="font-medium">Predicted acceptance probability:</span>
-                        <b className="font-mono text-slate-900">
-                          {item.mlAcceptanceProbability == null ? "Gathering examples" : `${item.mlAcceptanceProbability}%`}
-                        </b>
-                      </div>
-                      <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#c8102e] h-full rounded-full transition-all"
-                          style={{ width: `${item.mlAcceptanceProbability ?? 0}%` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-slate-600 pt-1">
-                        <span className="font-medium">Profile and member relevance score:</span>
-                        <b className="font-mono text-slate-900">{item.profileRelevancePercent ?? item.matchPercent}%</b>
-                      </div>
-                      <div className="flex items-center justify-between text-slate-600 pt-1">
-                        <span className="font-medium">Learned relevance estimate:</span>
-                        <b className="font-mono text-slate-900">{item.relevanceProbability == null ? "Gathering ratings" : `${item.relevanceProbability}%`}</b>
-                      </div>
-                      <div className="flex items-center justify-between text-slate-600 pt-1">
-                        <span className="font-medium">NCF acceptance estimate (ranking contribution {item.ncfInfluence ?? 0}%):</span>
-                        <b className="font-mono text-slate-900">{item.ncfAcceptanceProbability == null ? (meta.ncfModel?.active ? "No estimate for this pair" : "Model not published") : `${item.ncfAcceptanceProbability}%`}</b>
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-slate-500">The ranking score above drives ordering after NCF (when available) and variety adjustments. Profile and member relevance is shown separately; acceptance estimates are not the same as match quality.</p>
-
-                      <div className="flex items-center justify-between text-slate-600 pt-1">
-                        <span className="font-medium">Profile &amp; competency overlap:</span>
-                        <b className="font-mono text-slate-900">{item.contentScore}%</b>
-                      </div>
-                      <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#0e2740] h-full rounded-full transition-all"
-                          style={{ width: `${item.contentScore}%` }}
-                        />
-                      </div>
-
-                      {/* Signals Chips */}
-                      <div className="pt-2 border-t border-slate-200/70">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                          Ranking inputs · NCF share {item.ncfInfluence ?? 0}% · Relevance feedback share {item.relevanceInfluence ?? 0}%
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 text-[11px]">
-                          {[
-                            `Skills ${item.signals?.skillOverlap ?? 0}%`,
-                            `Interests ${item.signals?.interestOverlap ?? 0}%`,
-                            `Profile text alignment ${item.semanticScore ?? 0}%`,
-                            item.signals?.sameDepartment ? "Department Match" : "Inter-Department",
-                            item.signals?.requestType || "Mentorship",
-                            ...(item.diversityAdjustment > 0 ? [`Rank adjusted for variety −${item.diversityAdjustment}%`] : []),
-                          ].map((sig) => (
-                            <span key={sig} className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200/90 text-slate-600 font-medium">
-                              {sig}
-                            </span>
-                          ))}
+                    <details className="smart-match-why">
+                      <summary>Why this match?</summary>
+                      <div className="smart-match-scores text-xs">
+                        <p className="text-slate-600">This score reflects profile and professional fit. Acceptance estimates below are experimental signals and do not guarantee that someone will respond.</p>
+                        <dl className="smart-match-detail-list">
+                          <div><dt>Profile fit</dt><dd>{item.profileRelevancePercent ?? item.matchPercent}%</dd></div>
+                          <div><dt>Shared skills and experience</dt><dd>{item.contentScore}%</dd></div>
+                          <div><dt>Acceptance estimate from past requests</dt><dd>{item.mlAcceptanceProbability == null ? "Not enough examples yet" : `${item.mlAcceptanceProbability}%`}</dd></div>
+                          <div><dt>Member feedback estimate</dt><dd>{item.relevanceProbability == null ? "Not enough ratings yet" : `${item.relevanceProbability}%`}</dd></div>
+                          <div><dt>Additional network estimate</dt><dd>{item.ncfAcceptanceProbability == null ? (meta.ncfModel?.active ? "No estimate for this pair" : "Not available yet") : `${item.ncfAcceptanceProbability}%`}</dd></div>
+                        </dl>
+                        {(item.matchReasons || []).length > 0 && (
+                          <div className="smart-match-reasons">
+                            <h3>What lines up</h3>
+                            <ul>{item.matchReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                          </div>
+                        )}
+                        <div className="smart-match-shared-skills">
+                          <h3>Shared competencies</h3>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(item.sharedSkills || []).slice(0, 4).map((skill) => <Tag key={skill}>{skill}</Tag>)}
+                            {(!item.sharedSkills || item.sharedSkills.length === 0) && <span className="text-xs text-slate-500">No shared skills recorded yet</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    </details>
 
                     <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -556,31 +516,6 @@ export default function RecommendationsPage() {
                       )}
                     </div>
 
-                    {/* Shared Skills Chips */}
-                    <div>
-                      <div className="text-[11px] uppercase font-semibold text-slate-400 mb-2 tracking-wider">Why this match</div>
-                      <ul className="space-y-1 mb-3">
-                        {(item.matchReasons || []).map((reason) => (
-                          <li key={reason} className="text-xs text-slate-600 flex items-start gap-2">
-                            <Icon name="check" size={13} className="mt-0.5 text-emerald-700 shrink-0" />
-                            <span>{reason}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="text-[11px] uppercase font-semibold text-slate-400 mb-2 tracking-wider">
-                        Shared Competencies
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(item.sharedSkills || []).slice(0, 4).map((skill) => (
-                          <Tag key={skill} emerald={skill.toLowerCase().includes("flight") || skill.toLowerCase().includes("operations")}>
-                            {skill}
-                          </Tag>
-                        ))}
-                        {(!item.sharedSkills || item.sharedSkills.length === 0) && (item.profileRelevancePercent ?? item.matchPercent) === 0 && (
-                          <span className="text-xs text-slate-400">No shared skills recorded yet</span>
-                        )}
-                      </div>
-                    </div>
                   </div>
 
                   {/* Actions */}
