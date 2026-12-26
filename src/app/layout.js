@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./workspace-responsive.css";
 import "./classic-polish.css";
+import "./admin-workspace.css";
 import Providers from "./providers";
 import Nav from "@/components/Nav";
 
