@@ -1,0 +1,177 @@
+.pc-admin-workspace {
+  --pc-page: #eef0f3;
+  --pc-card: #fff;
+  --pc-header: #0b1020;
+  --pc-tile: #1b243b;
+  --pc-active: #27324d;
+  --pc-text: #111827;
+  --pc-muted: #5b6272;
+  --pc-border: #e5e7eb;
+  --pc-accent: #c8102e;
+  min-height: 100vh;
+  padding: clamp(12px, 1.2vw, 24px);
+  background: var(--pc-page) !important;
+  color: var(--pc-text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--font-sans);
+}
+.pc-admin-workspace > header.pc-admin-header {
+  background: var(--pc-header) !important;
+  color: white;
+  border: 0;
+  border-radius: 20px;
+  padding: clamp(20px, 2vw, 38px);
+  position: relative;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.pc-admin-toolbar, .pc-admin-brand, .pc-admin-account summary {
+  display: flex;
+  align-items: center;
+}
+.pc-admin-toolbar { gap: 18px; justify-content: space-between; }
+.pc-admin-brand { gap: 10px; white-space: nowrap; font-size: 20px; font-weight: 800; }
+.pc-admin-brand .logo-mark { width: 32px; height: 32px; }
+.pc-admin-nav { display: flex; align-items: center; gap: 4px; overflow-x: auto; min-width: 0; padding: 4px; }
+.pc-admin-nav button, .pc-admin-statuses button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+.pc-admin-nav button { color: #cbd2df; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.pc-admin-nav button:hover, .pc-admin-nav button[aria-pressed="true"] { background: var(--pc-active); color: white; }
+.pc-admin-account { position: relative; flex-shrink: 0; }
+.pc-admin-account summary { gap: 8px; cursor: pointer; list-style: none; font-weight: 600; }
+.pc-admin-account summary::-webkit-details-marker { display: none; }
+.pc-admin-account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 45;
+  width: 200px;
+  padding: 10px;
+  border: 1px solid var(--pc-border);
+  border-radius: 14px;
+  color: var(--pc-text);
+  background: white;
+  box-shadow: 0 8px 24px #0b102024;
+}
+.pc-admin-account-menu > :is(a, button, div) { display: block; padding: 8px; }
+.pc-admin-account-menu > :is(a, button):hover { background: var(--pc-page); border-radius: 8px; }
+.pc-admin-header h1 { color: white; font-size: clamp(26px, 2.4vw, 42px); line-height: 1.2; font-weight: 800; margin: 22px 0 18px; letter-spacing: -.035em; }
+.pc-admin-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.pc-admin-stat { background: var(--pc-tile); border-radius: 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px; }
+.pc-admin-stat span { color: #e1e6ef; font-size: 14px; font-weight: 500; }
+.pc-admin-stat strong { color: white; font-size: clamp(24px, 2.2vw, 36px); line-height: 1.2; font-weight: 800; }
+.pc-admin-workspace main.pc-admin-main {
+  width: 100%;
+  max-width: none;
+  padding: 0 !important;
+  margin: 0;
+}
+.pc-admin-directory { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: start; gap: 14px; }
+.pc-admin-filter, .pc-admin-list { background: var(--pc-card); border-radius: 16px; color: var(--pc-text); }
+.pc-admin-filter { padding: 18px; }
+.pc-admin-filter h2 { font-size: 18px; font-weight: 800; margin: 0 0 12px; }
+.pc-admin-filter fieldset { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.pc-admin-filter label { display: flex; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; }
+.pc-admin-filter input, .pc-admin-person input { accent-color: var(--pc-header); width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+.pc-admin-person input { accent-color: var(--pc-accent); }
+.pc-admin-list { min-width: 0; overflow: hidden; }
+.pc-admin-list-toolbar, .pc-admin-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.pc-admin-list-toolbar { flex-wrap: wrap; border-bottom: 1px solid var(--pc-border); }
+.pc-admin-statuses { display: flex; gap: 8px; overflow-x: auto; }
+.pc-admin-statuses button { padding: 8px 10px; font-size: 14px; color: var(--pc-text); font-weight: 600; }
+.pc-admin-statuses button[aria-pressed="true"] { color: var(--pc-accent); font-weight: 800; }
+.pc-admin-search { display: flex; align-items: center; gap: 8px; border: 1px solid #cbd0d8; border-radius: 10px; padding: 0 10px; background: white; color: var(--pc-muted); min-width: 0; }
+.pc-admin-list-toolbar .pc-admin-search { width: min(100%, 320px); }
+.pc-admin-search input { background: transparent !important; color: var(--pc-text) !important; border: 0 !important; min-height: 38px !important; width: 100%; min-width: 0; font-size: 14px; padding: 0; }
+.pc-admin-search input::-webkit-search-cancel-button { display: none; }
+.pc-admin-search button { border: 0; background: transparent; color: var(--pc-muted); cursor: pointer; padding: 4px; }
+.pc-admin-table-scroll { overflow-x: auto; }
+.pc-admin-workspace main .pc-admin-table { border-collapse: collapse; width: 100%; min-width: 760px; background: white; border: 0; text-align: left; }
+.pc-admin-workspace main .pc-admin-table th, .pc-admin-workspace main .pc-admin-table td {
+  padding: 10px 16px;
+  height: 46px;
+  border: 0;
+  border-bottom: 1px solid var(--pc-border);
+  background: transparent;
+  color: var(--pc-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+.pc-admin-workspace main .pc-admin-table th { color: var(--pc-muted); font-weight: 600; }
+.pc-admin-workspace main .pc-admin-table tr[data-selected="true"] { background: #f9edf0; }
+.pc-admin-workspace main .pc-admin-table tbody tr:hover { background: #f6f7f9; }
+.pc-admin-person, .pc-admin-row-actions, .pc-admin-pagination > div { display: flex; align-items: center; gap: 8px; }
+.pc-admin-person strong, .pc-admin-person small { display: block; }
+.pc-admin-person strong { font-weight: 800; }
+.pc-admin-person small { color: var(--pc-muted); font-size: 11px; overflow-wrap: anywhere; }
+.pc-admin-row-actions { flex-wrap: wrap; }
+.pc-admin-workspace .pc-admin-status { background: white; color: var(--pc-text); border: 1px solid #cbd0d8; border-radius: 7px; font-size: 12px; padding: 3px 8px; }
+.pc-admin-workspace .pc-admin-row-actions .btn { font-size: 11px; min-height: 28px; padding: 4px 8px; border-radius: 8px; }
+.pc-admin-pagination, .pc-admin-list-note { color: var(--pc-muted); font-size: 12px; }
+.pc-admin-list-note { padding: 8px 16px; }
+.pc-admin-empty { padding: 32px 16px; display: grid; justify-items: center; gap: 8px; color: var(--pc-muted); }
+.pc-admin-empty button, .pc-admin-reset { color: var(--pc-accent); text-decoration: underline; cursor: pointer; }
+.pc-admin-bulk {
+  position: fixed;
+  z-index: 35;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--pc-header);
+  color: white;
+  box-shadow: 0 6px 18px #0b102033;
+}
+.pc-admin-bulk button { cursor: pointer; padding: 6px 10px; border-radius: 8px; }
+.pc-admin-bulk button:disabled { opacity: .6; cursor: wait; }
+.pc-admin-bulk .pc-admin-discard { background: white; color: var(--pc-accent); }
+.pc-admin-workspace :is(button, a, input, summary, [tabindex]):focus-visible { outline: 3px solid #3977dc; outline-offset: 2px; }
+@media (max-width: 1100px) {
+  .pc-admin-toolbar { flex-wrap: wrap; }
+  .pc-admin-nav { order: 3; width: 100%; }
+}
+@media (max-width: 700px) {
+  .pc-admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc-admin-directory { grid-template-columns: minmax(0, 1fr); }
+  .pc-admin-filter fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pc-admin-list-toolbar .pc-admin-search { width: 100%; }
+  .pc-admin-statuses { width: 100%; }
+  .pc-admin-stat { padding: 12px; }
+}
+
+html[data-view-mode] .pc-admin-workspace {
+  background: var(--pc-page) !important;
+}
+html[data-view-mode] .pc-admin-workspace > header.pc-admin-header {
+  background: var(--pc-header) !important;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+html[data-view-mode] .pc-admin-workspace main.pc-admin-main {
+  max-width: none;
+  padding: 0 !important;
+}
+.pc-admin-workspace main .pc-admin-table td {
+  height: 44px;
+  padding: 5px 12px;
+  line-height: 1.25;
+}
+.pc-admin-person small { line-height: 1.3; }

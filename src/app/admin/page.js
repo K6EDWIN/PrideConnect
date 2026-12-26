@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { KQLogo, Button, Tag, Avatar } from "@/components/KQBrand";
+import { Button, Tag, Avatar } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
-import { ViewModeToggle } from "@/components/ViewMode";
+import AdminHeader from "@/components/admin/AdminHeader";
+import StakeholderDirectory from "@/components/admin/StakeholderDirectory";
+import { AdminSearch, EmptyResults } from "@/components/admin/AdminSearch";
 
 const ROLE_LABELS = {
   ALUMNI: "Pride Centre Alumni",
@@ -54,7 +56,7 @@ export default function AdminPage() {
   const router = useRouter();
 
   // Active Navigation Tab
-  const [activeTab, setActiveTab] = useState("model"); // model | recommender | stakeholders | telemetry
+  const [activeTab, setActiveTab] = useState("stakeholders");
 
   // Data States
   const [stats, setStats] = useState(null);
@@ -126,15 +128,28 @@ export default function AdminPage() {
   const [simulating, setSimulating] = useState(false);
   const [simError, setSimError] = useState("");
 
-  // Current Date display
-  const todayFormatted = useMemo(() => {
-    return new Date().toLocaleDateString("en-KE", {
-      weekday: "long",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+  const [openReports, setOpenReports] = useState(null);
+  const [adminSearch, setAdminSearch] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkFailures, setBulkFailures] = useState([]);
+  const filteredAdmins = adminAccess.admins.filter((admin) =>
+    [admin.profile?.fullName, admin.email].some((value) => value?.toLowerCase().includes(adminSearch.trim().toLowerCase()))
+  );
+
+  const refreshSummary = useCallback(async () => {
+    const results = await Promise.allSettled([
+      fetch("/api/admin/stats").then((response) => readApiJson(response, "Could not load statistics")),
+      fetch("/api/admin/reports?status=OPEN&page=1&pageSize=1").then((response) => readApiJson(response, "Could not load open reports")),
+    ]);
+    if (results[0].status === "fulfilled") setStats(results[0].value);
+    if (results[1].status === "fulfilled") setOpenReports(results[1].value.total);
   }, []);
+
+  useEffect(() => {
+    if (status === "authenticated" && session?.user?.role === "ADMIN") {
+      void Promise.resolve().then(refreshSummary);
+    }
+  }, [status, session?.user?.role, refreshSummary]);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -324,7 +339,8 @@ export default function AdminPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reportId: report.id, action }),
       });
-      const data = await readApiJson(response, "Could not review report");
+      await readApiJson(response, "Could not review report");
+      void refreshSummary();
       if (reports.length === 1 && reportsPage > 1) setReportsPage((page) => page - 1);
       else await loadReports();
     } catch (actionError) {
@@ -418,7 +434,7 @@ export default function AdminPage() {
     toastTimer.current = setTimeout(() => setToastMessage(""), 4000);
   };
 
-  const runAction = async (userId, action) => {
+  const runAction = async (userId, action, quiet = false) => {
     setPendingUserId(userId);
 
     try {
@@ -432,7 +448,7 @@ export default function AdminPage() {
       setPendingUserId(null);
 
       setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, ...data.user } : u)));
-      showToast(
+      if (!quiet) showToast(
         action === "verify"
           ? "Stakeholder verification badge granted."
           : action === "unverify"
@@ -441,9 +457,12 @@ export default function AdminPage() {
               ? "Stakeholder account suspended and active sessions invalidated."
               : "Stakeholder account restored to active standing."
       );
+      return { ok: true };
     } catch (err) {
       setPendingUserId(null);
-      showToast(err.message || "Could not complete that action.", "error");
+      const message = err.message || "Could not complete that action.";
+      if (!quiet) showToast(message, "error");
+      return { ok: false, error: message };
     }
   };
 
@@ -465,8 +484,6 @@ export default function AdminPage() {
     }
   };
 
-  // Filtered Users
-  const countsByRole = stats?.usersByRole || {};
 
   if (status === "loading" || loading) {
     return (
@@ -515,7 +532,7 @@ export default function AdminPage() {
   const contentBaseline = models.find((model) => model.name?.includes("Content-Based"));
 
   return (
-    <div className="admin-console min-h-screen bg-[#f8fafc] text-slate-900 font-sans flex flex-col">
+    <div className="admin-console pc-admin-workspace">
       {/* Toast Notification */}
       {toastMessage && (
         <div role="status" aria-live="polite" className={`fixed bottom-6 right-6 z-50 max-w-[min(92vw,26rem)] text-white px-4 py-3 rounded-xl shadow-2xl border text-xs flex items-center gap-2 ${toastKind === "error" ? "bg-red-950 border-red-700" : "bg-[#071626] border-slate-700"}`}>
@@ -524,217 +541,13 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* ============================================================== */}
-      {/* 1. EXECUTIVE ADMIN TOP BAR                                     */}
-      {/* ============================================================== */}
-      <header className="sticky top-0 z-40 bg-[#071626] border-b border-slate-800 text-white shadow-md">
-        <div className="admin-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="admin-header-top flex items-center justify-between h-18 py-3.5">
-            {/* Left: Brand & Title */}
-            <div className="admin-header-brand flex items-center gap-4">
-              <KQLogo light />
-              <div className="hidden sm:block h-7 w-px bg-slate-700/80" />
-              <div>
-                <div className="admin-product-label">KQ PrideConnect · Operations</div>
-                <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight leading-none mt-0.5">
-                  Flight Intelligence &amp; Governance
-                </h1>
-              </div>
-            </div>
-
-            {/* Right: Operational Status & User Badge */}
-            <div className="admin-header-actions flex items-center gap-3">
-              <div className="admin-view-toggle"><ViewModeToggle compact /></div>
-              <div className="admin-engine-status flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-950/60 border border-emerald-700/40 text-emerald-400 text-xs">
-                <span className={`w-2 h-2 rounded-full ${benchmark ? "bg-emerald-400" : "bg-slate-400"}`} />
-                <span className="font-semibold text-[11px] tracking-wide uppercase">
-                  {benchmark ? `Engine OK · ${benchmark.latencyMs}ms` : "Engine status unavailable"}
-                </span>
-              </div>
-
-              <Link
-                href="/admin/profile"
-                className="admin-profile-link inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition"
-                title="View and edit your administrator profile"
-              >
-                <Avatar name={session?.user?.name || session?.user?.email} size="sm" role="ADMIN" />
-                <span className="hidden sm:inline">Profile</span>
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="admin-signout inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-red-500/50 hover:bg-red-950/40 text-slate-300 hover:text-red-200 text-xs font-semibold transition cursor-pointer shadow-xs"
-                title="Log out of Admin Console"
-              >
-                <Icon name="logout" size={14} />
-                <span>Log out</span>
-              </button>
-              <details className="admin-classic-menu">
-                <summary><Avatar name={session?.user?.name || session?.user?.email} size="sm" role="ADMIN" /><span>Profile</span></summary>
-                <div className="admin-classic-menu-popover">
-                  <Link href="/recommendations">Member Recommendations</Link>
-                  <Link href="/admin/profile">Admin Profile</Link>
-                  <div className="admin-classic-menu-layout"><span>Layout</span><ViewModeToggle compact /></div>
-                  <button type="button" onClick={() => signOut({ callbackUrl: "/login" })}>Log out</button>
-                </div>
-              </details>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Shared admin navigation: persistent rail on desktop in both views. */}
-      <nav className="admin-tabs flex items-center gap-1 sm:gap-2 border-t border-slate-800/80 pt-1 -mb-px overflow-x-auto" aria-label="Admin workspace">
-        <div className="admin-sidebar-brand"><KQLogo light /></div>
-        <button
-          type="button"
-          onClick={() => setActiveTab("model")}
-          aria-pressed={activeTab === "model"}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "model"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="sparkles" size={14} className={activeTab === "model" ? "text-[#c8102e]" : ""} />
-          <span>Model Analytics &amp; Evaluation</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("recommender")}
-          aria-pressed={activeTab === "recommender"}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "recommender"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="sparkles" size={14} className={activeTab === "recommender" ? "text-[#c8102e]" : ""} />
-          <span>Live Recommender</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("stakeholders")}
-          aria-pressed={activeTab === "stakeholders"}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "stakeholders"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="directory" size={14} className={activeTab === "stakeholders" ? "text-[#c8102e]" : ""} />
-          <span>Stakeholder Governance</span>
-          <span className="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[10px] font-mono">
-            {stats?.totalUsers ?? "—"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("reports")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "reports"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="shield" size={14} className={activeTab === "reports" ? "text-[#c8102e]" : ""} />
-          <span>Community Reports</span>
-          {reportsTotal > 0 && <span className="rounded-full bg-rose-700 px-1.5 text-[10px] text-white">{reportsTotal.toLocaleString()}</span>}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("telemetry")}
-          aria-pressed={activeTab === "telemetry"}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "telemetry"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="dashboard" size={14} className={activeTab === "telemetry" ? "text-[#c8102e]" : ""} />
-          <span>Platform Funnel &amp; Telemetry</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("admins")}
-          aria-pressed={activeTab === "admins"}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "admins"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="shield" size={14} className={activeTab === "admins" ? "text-[#c8102e]" : ""} />
-          <span>Administrator Access</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("audit")}
-          aria-pressed={activeTab === "audit"}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition uppercase tracking-wider whitespace-nowrap ${activeTab === "audit"
-              ? "border-[#c8102e] text-white bg-slate-800/50"
-              : "border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600"
-            }`}
-        >
-          <Icon name="clock" size={14} className={activeTab === "audit" ? "text-[#c8102e]" : ""} />
-          <span>Audit Log</span>
-        </button>
-        <div className="admin-sidebar-footer">
-          <Link href="/recommendations" className="admin-sidebar-link" title="Open the member-facing recommendation experience"><Icon name="sparkles" size={15} /> Member Recommendations</Link>
-          <Link href="/admin/profile" className="admin-sidebar-link"><Icon name="profile" size={15} /> Admin Profile</Link>
-          <button type="button" className="admin-sidebar-link" onClick={() => signOut({ callbackUrl: "/login" })}><Icon name="logout" size={15} /> Log out</button>
-        </div>
-      </nav>
-
-      {/* ============================================================== */}
-      {/* 2. OPERATIONAL BRIEFING BANNER                                 */}
-      {/* ============================================================== */}
-      <div className="bg-white border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          <div className="admin-page-heading flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 font-medium mb-1">
-                <span className="inline-block w-2 h-2 rounded-full bg-[#c8102e]" />
-                <span>Nairobi Headquarters (HQ)</span>
-                <span>·</span>
-                <span>{todayFormatted}</span>
-                <span>·</span>
-                <span className="text-[#0e2740] font-semibold">Strathmore Capstone Project</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                {activeTab === "model" && "Recommender Benchmark Suite"}
-                {activeTab === "recommender" && "Live Recommender Simulation"}
-                {activeTab === "stakeholders" && "Stakeholder Verification & Account Directory"}
-                {activeTab === "telemetry" && "Community Interactions & Engagement Funnel"}
-                {activeTab === "admins" && "Administrator Access & Invitations"}
-                {activeTab === "audit" && "Member & Administrator Activity Log"}
-                {activeTab === "reports" && "Community Reports & Moderation"}
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                {activeTab === "model" && "Compare baseline ranking methods and monitor the adaptive recommender."}
-                {activeTab === "recommender" && "Search for a stakeholder, adjust the filters, and inspect the model's live recommendation scores for that member."}
-                {activeTab === "stakeholders" && "Manage privileges, audit Pride Centre credentials, and oversee account security."}
-                {activeTab === "telemetry" && "Real-time mentorship handshakes, bilateral connections, and route co-travel metrics."}
-                {activeTab === "admins" && "Invite trusted administrators by email, track setup, and manage elevated access."}
-                {activeTab === "audit" && "Review who performed each action, when it happened, and the recorded details."}
-                {activeTab === "reports" && "Review member reports and dismiss them or take action on the reported account or content."}
-              </p>
-            </div>
-
-            {activeTab === "model" && (
-              <div className="admin-info-banner" role="note">
-                <span>Prototype scores use a proxy relevance rule and are not independent evidence of real-world quality.</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <AdminHeader activeTab={activeTab} onTab={setActiveTab} session={session}
+        onLogout={() => signOut({ callbackUrl: "/login" })} stats={stats} openReports={openReports} />
 
       {/* ============================================================== */}
       {/* 3. MAIN TAB CONTENT AREA                                      */}
       {/* ============================================================== */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" aria-label="Administrator workspace content">
+      <main className="pc-admin-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" aria-label="Administrator workspace content">
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center justify-between shadow-xs">
             <span className="font-semibold">{error}</span>
@@ -748,18 +561,17 @@ export default function AdminPage() {
           <section className="space-y-4">
             {reportsError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span>{reportsError}</span><Button size="sm" variant="secondary" onClick={loadReports} disabled={reportsLoading}>{reportsLoading ? "Retrying…" : "Retry"}</Button></div>}
             <div className="card grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-center">
-              <label htmlFor="community-report-search" className="sr-only">Search community reports</label>
-              <input id="community-report-search" type="search" value={reportsSearch} onChange={(event) => { setReportsPage(1); setReportsSearch(event.target.value); }} placeholder="Search reporter, reason, details, or reference" className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500" />
               <label className="sr-only" htmlFor="community-report-status">Filter reports by status</label>
               <select id="community-report-status" value={reportStatus} onChange={(event) => { setReportsPage(1); setReportStatus(event.target.value); }} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900">
                 <option value="OPEN">Open reports</option><option value="ACTIONED">Actioned</option><option value="DISMISSED">Dismissed</option><option value="ALL">All statuses</option>
               </select>
+              <AdminSearch label="Search community reports" placeholder="Search reporter, reason, details or reference" value={reportsSearch} onChange={(value) => { setReportsPage(1); setReportsSearch(value); }} />
               <span className="text-sm text-slate-600">{reportsTotal} {reportsTotal === 1 ? "report" : "reports"}</span>
             </div>
             {reportsLoading ? (
               <div className="card p-8 text-center text-sm text-slate-500">Loading community reports...</div>
             ) : reportsError ? null : reports.length === 0 ? (
-              <div className="card p-10 text-center text-sm text-slate-500">{reportsSearch || reportStatus !== "OPEN" ? "No reports match these filters." : "There are no open community reports."}</div>
+              <div className="card"><EmptyResults onReset={() => { setReportsPage(1); setReportsSearch(""); setReportStatus("OPEN"); }} /></div>
             ) : reports.map((report) => (
               <article key={report.id} className="card p-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -806,6 +618,7 @@ export default function AdminPage() {
         {/* ============================================================ */}
         {/* TAB 1: MODEL ANALYTICS & EVALUATION (HOW THE MODEL IS DOING)  */}
         {/* ============================================================ */}
+        {activeTab === "model" && <p className="admin-info-banner" role="note">Prototype scores use a proxy relevance rule and are not independent evidence of real-world quality.</p>}
         {activeTab === "model" && (
           <div className="space-y-8">
             {(benchmarkLoading || benchmarkError) && (
@@ -1484,218 +1297,37 @@ export default function AdminPage() {
         {/* TAB 2: STAKEHOLDER GOVERNANCE & ACCESS CONTROL                */}
         {/* ============================================================ */}
         {activeTab === "stakeholders" && (
-          <div className="space-y-6">
-            {usersError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"><span>{usersError}</span><Button size="sm" variant="secondary" onClick={() => setUsersRetry((value) => value + 1)}>Retry directory</Button></div>}
-            <section className="p-6 sm:p-8 bg-white border border-slate-200/80 rounded-2xl shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">
-                    Stakeholder Registry &amp; Verification Directory
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Audit identity standing, grant Kenya Airways verification badges, and manage account suspension states.
-                  </p>
-                </div>
-
-                {/* Search Input */}
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <input
-                      placeholder="Search name, email, department..."
-                      value={userSearch}
-                      onChange={(e) => { setUsersPage(1); setUserSearch(e.target.value); }}
-                      className="pl-3 pr-8 py-2 bg-white border border-slate-300 rounded-xl text-xs outline-none focus:border-[#c8102e] w-full sm:w-64"
-                    />
-                    {userSearch && (
-                      <button
-                        type="button"
-                        onClick={() => { setUsersPage(1); setUserSearch(""); }}
-                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Persona Filter Chips */}
-              <div className="flex flex-wrap items-center gap-2 pb-1" role="group" aria-label="Filter stakeholders by persona">
-                {[
-                  { key: "ALL", label: "All Stakeholders" },
-                  { key: "STAFF", label: "Active Staff" },
-                  { key: "ALUMNI", label: "Pride Centre Alumni" },
-                  { key: "FORMER_STAFF", label: "Former Staff" },
-                  { key: "FREQUENT_FLYER", label: "Frequent Flyers" },
-                  { key: "ADMIN", label: "Administrators" },
-                ].map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    aria-pressed={roleFilter === f.key}
-                    onClick={() => { setUsersPage(1); setRoleFilter(f.key); }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border ${roleFilter === f.key
-                        ? "bg-[#071626] text-white border-[#071626]"
-                        : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                      }`}
-                  >
-                    <span>{f.label}</span>
-                    <span className="ml-1.5 opacity-70 font-mono text-[11px]">
-                      ({f.key === "ALL" ? (stats?.totalUsers || 0) : (countsByRole[f.key] || 0)})
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Status Filter */}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="font-semibold text-slate-700">Filter standing:</span>
-                <div className="flex flex-wrap items-center gap-1">
-                  {["ALL", "VERIFIED", "UNVERIFIED", "SUSPENDED"].map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      aria-pressed={statusFilter === st}
-                      onClick={() => { setUsersPage(1); setStatusFilter(st); }}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition ${statusFilter === st
-                          ? "bg-slate-200 text-slate-900 font-bold"
-                          : "text-slate-500 hover:text-slate-800"
-                        }`}
-                    >
-                      {st === "ALL" && "All Statuses"}
-                      {st === "VERIFIED" && "Verified Only"}
-                      {st === "UNVERIFIED" && "Pending Verification"}
-                      {st === "SUSPENDED" && "Suspended Only"}
-                    </button>
-                  ))}
-                </div>
-                <span className="ml-auto text-[11px] text-slate-400 sm:text-right">
-                  {usersLoading ? "Updating directory…" : `Showing ${users.length ? (usersPage - 1) * 50 + 1 : 0}–${Math.min(usersPage * 50, usersTotal)} of ${usersTotal} stakeholders`}
-                </span>
-              </div>
-
-              {/* Table */}
-              <div className="overflow-x-auto rounded-xl border border-slate-200" role="region" aria-label="Stakeholder directory results" tabIndex={0}>
-                <table className="w-full min-w-[1080px] table-fixed text-left text-xs">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] tracking-wider font-bold">
-                      <th className="w-[30%] py-3 px-4">Stakeholder</th>
-                      <th className="w-[13%] py-3 px-4">Persona</th>
-                      <th className="w-[21%] py-3 px-4">Department / Unit</th>
-                      <th className="w-[13%] py-3 px-4 text-center">Status</th>
-                      <th className="w-[23%] py-3 px-4 text-right">Administrative Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {users.map((u) => {
-                      const name = u.profile?.fullName || "Unregistered Profile";
-                      const dept = u.profile?.department || "Unassigned";
-                      const role = ROLE_LABELS[u.role] || u.role;
-                      const isBusy = pendingUserId === u.id;
-
-                      return (
-                        <tr key={u.id} className="hover:bg-slate-50/80 transition">
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-3">
-                              <Avatar name={name} size="sm" />
-                              <div className="min-w-0">
-                                <b className="text-slate-900 block text-xs font-bold">{name}</b>
-                                <span className="block break-all text-[11px] text-slate-500">{u.email}</span>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <span className={`inline-block whitespace-nowrap text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${ROLE_COLORS[u.role] || "bg-slate-100 text-slate-700"}`}>
-                              {role}
-                            </span>
-                          </td>
-
-                          <td className="py-3.5 px-4 break-words text-slate-600 text-xs">
-                            {dept}
-                          </td>
-
-                          <td className="py-3.5 px-4 text-center">
-                            {u.isSuspended ? (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
-                                Suspended
-                              </span>
-                            ) : u.isVerified ? (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                Verified
-                              </span>
-                            ) : (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                                Unverified
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="flex flex-wrap items-center justify-end gap-1.5">
-                              {u.isVerified ? (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => runAction(u.id, "unverify")}
-                                  className="px-2.5 py-1 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 text-[11px] font-medium transition"
-                                >
-                                  Unverify
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => runAction(u.id, "verify")}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-medium hover:bg-emerald-800 transition shadow-xs"
-                                >
-                                  Verify
-                                </button>
-                              )}
-
-                              {u.isSuspended ? (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => runAction(u.id, "unsuspend")}
-                                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-medium hover:bg-slate-200 transition"
-                                >
-                                  Reactivate
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => runAction(u.id, "suspend")}
-                                  className="px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-medium transition"
-                                >
-                                  Suspend
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {!usersLoading && !usersError && users.length === 0 && (
-                      <tr><td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500">No stakeholders match these filters.</td></tr>
-                    )}
-                    {usersLoading && users.length === 0 && (
-                      <tr><td colSpan={5} className="px-4 py-12 text-center text-sm text-slate-500"><span className="inline-flex items-center gap-2"><span className="admin-inline-spinner" aria-hidden="true" />Loading stakeholder records…</span></td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-slate-500">Showing up to 50 records per page for faster browsing.</span>
-                <div className="flex items-center gap-2">
-                  <Button size="sm" variant="secondary" disabled={usersPage <= 1 || usersLoading} onClick={() => setUsersPage((page) => Math.max(1, page - 1))}>Previous</Button>
-                  <span className="min-w-20 text-center text-xs font-semibold text-slate-600">Page {usersPage} of {usersTotalPages}</span>
-                  <Button size="sm" variant="secondary" disabled={usersPage >= usersTotalPages || usersLoading} onClick={() => setUsersPage((page) => Math.min(usersTotalPages, page + 1))}>Next</Button>
-                </div>
-              </div>
-            </section>
-          </div>
+          <StakeholderDirectory failures={bulkFailures} onDismissFailures={() => setBulkFailures([])} users={users} total={usersTotal} page={usersPage} pages={usersTotalPages}
+            loading={usersLoading} error={usersError} search={userSearch} roleFilter={roleFilter}
+            statusFilter={statusFilter} busy={Boolean(pendingUserId) || bulkBusy}
+            onSearch={(value) => { setUsersPage(1); setUserSearch(value); }}
+            onRole={(value) => { setUsersPage(1); setRoleFilter(value); }}
+            onStatus={(value) => { setUsersPage(1); setStatusFilter(value); }}
+            onPage={setUsersPage}
+            onReset={() => { setUsersPage(1); setUserSearch(""); setRoleFilter("ALL"); setStatusFilter("ALL"); }}
+            onRetry={() => setUsersRetry((value) => value + 1)}
+            onAction={async (id, action) => {
+              await runAction(id, action);
+              setUsersRetry((value) => value + 1);
+              void Promise.resolve().then(refreshSummary);
+            }}
+            onBulk={async (ids, action) => {
+              setBulkBusy(true);
+              setBulkFailures([]);
+              const failures = [];
+              try {
+                for (const id of ids) {
+                  const result = await runAction(id, action, true);
+                  if (!result.ok) failures.push(`${id}: ${result.error}`);
+                }
+                setBulkFailures(failures);
+                showToast(failures.length ? `Updated ${ids.length - failures.length} of ${ids.length}. Failed: ${failures.join("; ")}` : `Updated ${ids.length} stakeholders.`, failures.length ? "error" : "success");
+                setUsersRetry((value) => value + 1);
+                void Promise.resolve().then(refreshSummary);
+              } finally {
+                setBulkBusy(false);
+              }
+            }} />
         )}
 
         {activeTab === "admins" && (
@@ -1775,14 +1407,17 @@ export default function AdminPage() {
                   <p className="mt-1 text-xs text-slate-500">Google sign-in is matched to the exact invited email address.</p>
                 </div>
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold text-slate-700">{adminAccess.admins.length} active</span>
+                <AdminSearch label="Search administrators" placeholder="Search name or email" value={adminSearch} onChange={setAdminSearch} />
               </div>
               {adminAccessLoading ? (
                 <p className="py-8 text-center text-sm text-slate-500">Loading administrator accounts…</p>
               ) : adminAccess.admins.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-500">No verified administrators are available.</p>
+              ) : filteredAdmins.length === 0 ? (
+                <EmptyResults onReset={() => setAdminSearch("")} />
               ) : (
                 <div className="divide-y divide-slate-100">
-                  {adminAccess.admins.map((admin) => {
+                  {filteredAdmins.map((admin) => {
                     const isSelf = admin.id === adminAccess.currentAdminId;
                     const isBusy = adminAccessActionId === admin.id;
                     return (
@@ -1852,15 +1487,12 @@ export default function AdminPage() {
                   <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">Every entry identifies the person who acted. Choose an entry’s detail view to inspect the affected account and action metadata.</p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <label className="relative min-w-64">
-                    <span className="sr-only">Search the activity log</span>
-                    <input type="search" value={auditSearch} onChange={(event) => { setAuditPage(1); setAuditSearch(event.target.value); }} placeholder="Search name, email, or action…" className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none focus:border-[#c8102e] focus:ring-4 focus:ring-red-50" />
-                  </label>
                   <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" aria-label="Filter activity by actor">
                     {[ ["ALL", "Everyone"], ["ADMIN", "Admins"], ["MEMBER", "Members"] ].map(([value, label]) => (
                       <button key={value} type="button" onClick={() => { setAuditPage(1); setAuditActor(value); }} className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${auditActor === value ? "bg-white text-[#0e2740] shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>{label}</button>
                     ))}
                   </div>
+                  <AdminSearch label="Search activity log" placeholder="Search name, email or action" value={auditSearch} onChange={(value) => { setAuditPage(1); setAuditSearch(value); }} />
                 </div>
               </div>
 
@@ -1872,11 +1504,7 @@ export default function AdminPage() {
               {auditLoading && auditLogs.logs.length === 0 ? (
                 <div className="py-14 text-center text-sm text-slate-500">Loading member and administrator activity…</div>
               ) : auditLogs.logs.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
-                  <Icon name="clock" size={24} className="mx-auto mb-3 text-slate-400" />
-                  <p className="font-semibold text-slate-800">No activity matches this filter</p>
-                  <p className="mt-1 text-xs text-slate-500">Try another search or choose Everyone.</p>
-                </div>
+                <EmptyResults onReset={() => { setAuditPage(1); setAuditSearch(""); setAuditActor("ALL"); }} />
               ) : (
                 <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                   {auditLogs.logs.map((log) => (
