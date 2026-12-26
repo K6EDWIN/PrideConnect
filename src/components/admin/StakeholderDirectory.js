@@ -56,7 +56,7 @@ export default function StakeholderDirectory({
                 <td><div className="pc-admin-person">
                   <input type="checkbox" aria-label={`Select ${name} (${user.email})`} checked={ids.includes(user.id)} onChange={() => toggle(user.id)} />
                   <Avatar name={name} size="sm" />
-                  <span><strong>{name}</strong><small>{user.email}</small></span>
+                  <span><strong title={name}>{name}</strong><small title={user.email}>{user.email}</small></span>
                 </div></td>
                 <td>{STAKEHOLDER_ROLES.find(([key]) => key === user.role)?.[1] || user.role}</td>
                 <td>{user.profile?.department || "Unassigned"}</td>
