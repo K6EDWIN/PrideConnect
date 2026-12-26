@@ -15,6 +15,7 @@ export default function KQAppShell({ children }) {
   const { data: session } = useSession();
   const pathname = usePathname();
   const router = useRouter();
+  const isSmartMatchesPage = pathname === "/recommendations";
   const [unreadCount, setUnreadCount] = useState(0);
   const profileHref = profilePathForRole(session?.user?.role);
 
@@ -102,7 +103,7 @@ export default function KQAppShell({ children }) {
     : { href: "/recommendations", label: "View matches" };
 
   return (
-    <div className="shell">
+    <div className={`shell ${isSmartMatchesPage ? "smart-matches-shell" : ""}`}>
       <a className="app-skip-link" href="#main-content">Skip to main content</a>
       {/* Sidebar Navigation */}
       <aside className="sidebar">
@@ -216,30 +217,28 @@ export default function KQAppShell({ children }) {
 
             {session?.user ? (
               <div className="flex items-center gap-2 pl-1 border-l border-slate-200">
-                <Link
-                  href={profileHref}
-                  className="flex items-center gap-2 hover:opacity-90 transition p-1 rounded-lg"
-                  title="My Profile"
-                >
-                  <Avatar
-                    name={session.user.name || session.user.email}
+                <details className="shell-profile-menu">
+                  <summary title="Profile menu">
+                    <Avatar
+                      name={session.user.name || session.user.email}
                       src={session.user.image}
                       userId={session.user.id}
-                    size="sm"
-                    role={session.user.role}
-                  />
-                  <span className="hidden xl:inline text-xs font-semibold text-slate-800 truncate max-w-[120px]">
-                    {session.user.name || session.user.email?.split("@")[0]}
-                  </span>
-                </Link>
+                      size="sm"
+                      role={session.user.role}
+                    />
+                    <span className="hidden xl:inline text-xs font-semibold text-slate-800 truncate max-w-[120px]">
+                      {session.user.name || session.user.email?.split("@")[0]}
+                    </span>
+                  </summary>
+                  <div className="shell-profile-menu-panel">
+                    <Link href={profileHref}>My profile</Link>
+                    <button type="button" onClick={() => signOut({ callbackUrl: "/login" })}>Log out</button>
+                  </div>
+                </details>
 
-                {/* Primary Visible Header Log Out Button */}
                 <Link href={primaryAction.href} className="shell-cta">
                   {primaryAction.label}
                 </Link>
-                <button type="button" onClick={() => signOut({ callbackUrl: "/login" })} className="shell-header-logout" aria-label="Log out" title="Log out">
-                  <Icon name="logout" size={16} />
-                </button>
               </div>
             ) : (
               <Link href="/login" className="btn btn-primary btn-sm">
