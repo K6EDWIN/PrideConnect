@@ -28,12 +28,12 @@ export default function StakeholderDirectory({
     clearSelection();
   };
   return <div className="pc-admin-directory">
-    <StakeholderFilters roleFilter={roleFilter} onRole={onRole} onReset={onReset} />
     <section className="pc-admin-list" aria-label="Stakeholder directory">
       <div className="pc-admin-list-toolbar">
         <div className="pc-admin-statuses" role="group" aria-label="Filter by status">
           {STATUSES.map(([key, label]) => <button key={key} type="button" aria-pressed={statusFilter === key} onClick={() => onStatus(key)}>{label}</button>)}
         </div>
+        <StakeholderFilters roleFilter={roleFilter} onRole={onRole} />
         <AdminSearch label="Search stakeholders" placeholder="Search name, email or department" value={search} onChange={onSearch} />
       </div>
       {failures.length > 0 && <div className="pc-admin-empty" role="alert">
