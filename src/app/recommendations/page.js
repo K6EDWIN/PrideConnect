@@ -262,7 +262,7 @@ export default function RecommendationsPage() {
   if (loading) {
     return (
       <KQAppShell>
-        <div className="app-page space-y-6">
+        <div className="app-page smart-matches-page space-y-6">
           <div className="h-56 rounded-2xl bg-gradient-to-r from-slate-200 to-slate-100 animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[1, 2, 3, 4].map((i) => (
@@ -300,7 +300,7 @@ export default function RecommendationsPage() {
 
   return (
     <KQAppShell>
-      <div className="app-page space-y-6">
+      <div className="app-page smart-matches-page space-y-6">
         <MatchSummary recommendations={recommendations} meta={meta} welcomeMessage={welcomeMessage} welcomeName={welcomeName} />
 
         {/* Filter Toolbar */}
@@ -407,18 +407,18 @@ export default function RecommendationsPage() {
                 <article
                   key={item.userId}
                   data-recommendation-id={item.recommendationId}
-                  className="group relative bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between space-y-5"
+                  className="smart-match-card group relative bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-7 flex flex-col justify-between space-y-5"
                 >
                   <div className="space-y-4">
                     {/* Header: Role Tag + Match Affinity Tile */}
-                    <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
+                    <div className="smart-match-topline flex items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
                       <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
                         <Icon name="flight" size={13} className="text-[#0e2740]" />
                         <span>{roleDisplay}</span>
                       </span>
 
                       {/* Stitch Score Affinity Tile */}
-                      <div className="flex flex-col items-end gap-1 bg-emerald-50/80 border border-emerald-200/70 px-3 py-1.5 rounded-xl shadow-2xs">
+                      <div className="smart-match-ranking flex flex-col items-end gap-1 bg-emerald-50/80 border border-emerald-200/70 px-3 py-1.5 rounded-xl shadow-2xs">
                         <div className="flex items-baseline gap-1">
                           <span className="text-base sm:text-lg font-bold text-emerald-800 font-mono">
                             {rankingPercent === 0 ? "New" : `${rankingPercent}%`}
@@ -435,7 +435,7 @@ export default function RecommendationsPage() {
                     </div>
 
                     {/* Member Profile Info */}
-                    <div className="flex items-start gap-4">
+                    <div className="smart-match-profile flex items-start gap-4">
                       <div className="relative shrink-0">
                         <Avatar name={item.fullName} size="lg" role={item.role} />
                         <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-[10px] text-white">
@@ -467,7 +467,7 @@ export default function RecommendationsPage() {
                     </div>
 
                     {/* Breakdown Scores */}
-                    <div className="p-4 bg-slate-50/90 border border-slate-200/80 rounded-xl space-y-2.5 text-xs">
+                    <div className="smart-match-scores p-4 bg-slate-50/90 border border-slate-200/80 rounded-xl space-y-2.5 text-xs">
                       <div className="flex items-center justify-between text-slate-600">
                         <span className="font-medium">Predicted acceptance probability:</span>
                         <b className="font-mono text-slate-900">
@@ -584,7 +584,7 @@ export default function RecommendationsPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
+                  <div className="smart-match-actions pt-4 border-t border-slate-100 flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() => {
