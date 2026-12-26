@@ -5,12 +5,13 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import KQAppShell from "@/components/KQAppShell";
+import AdminRouteShell from "@/components/admin/AdminRouteShell";
 import { Button } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
 import { readApiResponse } from "@/lib/read-api-response";
 
 export default function NotificationsPage() {
-  const { status } = useSession();
+  const { status, data: session } = useSession();
   const router = useRouter();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,8 +76,11 @@ export default function NotificationsPage() {
     }
   };
 
+  const isAdmin = session?.user?.role === "ADMIN";
+  const WorkspaceShell = isAdmin ? AdminRouteShell : KQAppShell;
+
   return (
-    <KQAppShell>
+    <WorkspaceShell {...(isAdmin ? { title: "Notifications", activeTab: "stakeholders" } : {})}>
       <div className="app-page space-y-6">
         <section className="app-dark-hero rounded-3xl bg-[#101b2b] p-7 sm:p-10 text-white relative overflow-hidden">
           <div className="absolute -right-10 -top-24 w-72 h-72 rounded-full bg-rose-500/20 blur-3xl" />
@@ -95,6 +99,6 @@ export default function NotificationsPage() {
           </article>)}</div> : <div className="py-16 text-center"><div className="mx-auto grid place-items-center w-14 h-14 rounded-2xl bg-rose-50 text-[#c8102e]"><Icon name="bell" size={23} /></div><h2 className="mt-4 text-lg font-bold text-slate-900">You’re all caught up</h2><p className="mt-1 text-sm text-slate-500">New requests and responses will appear here.</p></div>}
         </section>}
       </div>
-    </KQAppShell>
+    </WorkspaceShell>
   );
 }

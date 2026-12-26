@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import KQAppShell from "@/components/KQAppShell";
+import AdminRouteShell from "@/components/admin/AdminRouteShell";
 import { Button } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
 import { readApiResponse } from "@/lib/read-api-response";
@@ -102,7 +102,7 @@ export default function FrequentFlyerReviewsPage() {
   }
 
   return (
-    <KQAppShell>
+    <AdminRouteShell title="Asante Member Reviews" activeTab="stakeholders">
       <div className="app-page space-y-6">
         <section className="page-title">
           <div>
@@ -184,6 +184,6 @@ export default function FrequentFlyerReviewsPage() {
           </div>
         )}
       </div>
-    </KQAppShell>
+    </AdminRouteShell>
   );
 }
