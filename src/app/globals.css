@@ -1,5 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -28,8 +27,8 @@
   --text-inverse: #ffffff;
 
   /* Typography */
-  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-heading: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* Base Styles */
@@ -52,7 +51,7 @@ body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -2193,7 +2192,7 @@ html[data-view-mode="modern"] .pc-landing .pc-intro-copy p {
   }
 }
 
-/* The Modern experience keeps the landing page's Manrope typography while restoring its richer, cinematic color. */
+/* The Modern experience keeps the shared Inter typography while restoring its richer, cinematic color. */
 html[data-view-mode="modern"] {
   --modern-ink: #090a0f;
   --modern-panel: rgba(24, 25, 34, .82);
@@ -3748,7 +3747,7 @@ html[data-view-mode="modern"] body:has(.smart-matches-page) .app-page.smart-matc
   max-width: none;
   padding: clamp(16px, 2vw, 30px);
   color: #152039 !important;
-  font-family: "Manrope", var(--font-sans);
+  font-family: var(--font-sans);
 }
 html[data-view-mode="modern"] .smart-matches-page .dash-summary {
   margin: 0;
@@ -3985,7 +3984,7 @@ html[data-view-mode="modern"] .smart-matches-shell .app-page.smart-matches-page 
   padding: 22px clamp(18px, 2.2vw, 36px) 48px !important;
   background: transparent !important;
   color: #17213a !important;
-  font-family: "Manrope", var(--font-sans);
+  font-family: var(--font-sans);
 }
 html[data-view-mode="modern"] .smart-matches-page .smart-match-summary { display: none !important; }
 html[data-view-mode="modern"] .smart-matches-page > .smart-match-toolbar {
@@ -4130,6 +4129,7 @@ html[data-view-mode] .shell .app-page h1 {
 html[data-view-mode] .shell .sidebar-nav-item {
   height: 45px;
   margin-block: 2px;
+  font-size: 15px;
   transform: none;
 }
 html[data-view-mode] .shell .sidebar-nav-item:hover {
@@ -4265,18 +4265,18 @@ html[data-view-mode="modern"] .smart-matches-page {
 }
 .smart-matches-page .dash-kpi span {
   color: var(--matches-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .smart-matches-page .dash-kpi strong {
   color: var(--matches-copy);
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1.2;
 }
 .smart-matches-page .dash-kpi small {
   color: var(--matches-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .smart-matches-page .smart-match-toolbar,
@@ -4329,7 +4329,7 @@ html[data-view-mode="modern"] .smart-matches-page .smart-match-summary {
 .smart-matches-page .smart-match-why > summary {
   padding: 12px 14px;
   color: var(--matches-copy);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -4337,6 +4337,7 @@ html[data-view-mode="modern"] .smart-matches-page .smart-match-summary {
 .smart-matches-page .smart-match-scores {
   padding: 0 14px 14px;
   color: var(--matches-copy);
+  font-size: 13px;
 }
 .smart-matches-page .smart-match-detail-list {
   display: grid;
@@ -4403,11 +4404,11 @@ html[data-view-mode="modern"] .smart-matches-shell .smart-match-summary .dash-kp
   text-align: left;
 }
 html[data-view-mode="modern"] .smart-matches-shell .smart-match-summary .dash-kpi strong {
-  font-size: 28px;
+  font-size: 30px;
   line-height: 1.2;
 }
-html[data-view-mode="modern"] .smart-matches-shell .smart-match-summary .dash-kpi span { font-size: 12px; }
-html[data-view-mode="modern"] .smart-matches-shell .smart-match-summary .dash-kpi small { font-size: 11px; }
+html[data-view-mode="modern"] .smart-matches-shell .smart-match-summary .dash-kpi span { font-size: 13px; }
+html[data-view-mode="modern"] .smart-matches-shell .smart-match-summary .dash-kpi small { font-size: 12px; }
 html[data-view-mode="modern"] .smart-matches-shell .smart-match-toolbar { padding: 20px !important; }
 html[data-view-mode="modern"] .smart-matches-shell .smart-match-card {
   padding: 22px;

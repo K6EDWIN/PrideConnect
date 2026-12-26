@@ -31,7 +31,7 @@
   color: var(--pc-text);
   background: var(--pc-page) !important;
   color-scheme: light;
-  font-family: "Source Sans 3", var(--font-heading, "Segoe UI"), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
