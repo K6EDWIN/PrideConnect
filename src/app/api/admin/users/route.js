@@ -28,6 +28,7 @@ async function getAdminUsers(request) {
   const query = params.get("q")?.trim().slice(0, 120) || "";
   const role = params.get("role") || "ALL";
   const status = params.get("status") || "ALL";
+  const sort = params.get("sort") || "newest";
   const requestedPage = Number.parseInt(params.get("page") || "1", 10);
   const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1;
   const pageSize = 50;
@@ -46,8 +47,14 @@ async function getAdminUsers(request) {
       ],
     });
   }
+  const orderBy =
+    sort === "oldest"
+      ? { createdAt: "asc" }
+      : sort === "name"
+        ? [{ profile: { fullName: "asc" } }, { email: "asc" }]
+        : { createdAt: "desc" };
   const where = { AND: filters };
-  const [users, total] = await Promise.all([
+  const [rawUsers, total] = await Promise.all([
     prisma.user.findMany({
       where,
       select: {
@@ -57,14 +64,60 @@ async function getAdminUsers(request) {
         isVerified: true,
         isSuspended: true,
         createdAt: true,
-        profile: { select: { fullName: true, department: true } },
+        profile: {
+          select: {
+            fullName: true,
+            department: true,
+            bio: true,
+            professionalBackground: true,
+            trainingHistory: true,
+            careerGoals: true,
+            mentorshipRole: true,
+            availability: true,
+            avatarUrl: true,
+            _count: { select: { skills: true, interests: true } },
+          },
+        },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
     prisma.user.count({ where }),
   ]);
+
+  const users = rawUsers.map(({ profile, ...rest }) => {
+    let readinessScore = 0;
+    if (profile) {
+      const checks = [
+        Boolean(profile.fullName?.trim()),
+        Boolean(profile.department?.trim()),
+        Boolean(profile.bio?.trim()),
+        Boolean(profile.professionalBackground?.trim()),
+        Boolean(profile.trainingHistory?.trim()),
+        Boolean(profile.careerGoals?.trim()),
+        Boolean(profile.mentorshipRole),
+        Boolean(profile.availability?.trim()),
+        (profile._count?.skills || 0) > 0,
+        (profile._count?.interests || 0) > 0,
+      ];
+      readinessScore = checks.filter(Boolean).length;
+    }
+    return {
+      ...rest,
+      readinessScore,
+      profile: profile
+        ? {
+            fullName: profile.fullName,
+            department: profile.department,
+            mentorshipRole: profile.mentorshipRole,
+            avatarUrl: profile.avatarUrl,
+            skillCount: profile._count?.skills || 0,
+            interestCount: profile._count?.interests || 0,
+          }
+        : null,
+    };
+  });
 
   return NextResponse.json({ users, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) });
 }

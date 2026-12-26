@@ -55,6 +55,13 @@ export default function DirectoryPage() {
   }, [status, router]);
 
   useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get("q");
+    if (!query) return undefined;
+    const timer = window.setTimeout(() => setFilters((current) => ({ ...current, q: query })), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     if (status !== "authenticated") return;
     fetch("/api/meta")
       .then((res) => readApiResponse(res, "Could not load profile filters"))
