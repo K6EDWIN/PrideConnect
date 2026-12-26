@@ -2,6 +2,7 @@
 
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { KQLogo, Avatar } from "./KQBrand";
@@ -138,8 +139,14 @@ export default function KQAppShell({ children }) {
         </nav>
 
         <div className="sidebar-airline-footer" aria-label="Kenya Airways, The Pride of Africa">
-          <strong>Kenya Airways</strong>
-          <span>The Pride of Africa</span>
+          <Image
+            src="/KQ%20LOGO.svg"
+            alt="Kenya Airways, The Pride of Africa"
+            width={220}
+            height={58}
+            className="sidebar-airline-logo"
+            unoptimized
+          />
         </div>
       </aside>
 
