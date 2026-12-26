@@ -180,3 +180,69 @@
 @media (max-width: 1024px) {
   .shell-header-logout { display: none; }
 }
+
+/* Keep the full member navigation visible in common laptop and tablet heights. */
+.shell:not(.pc-admin-workspace) > .sidebar {
+  padding: 20px 16px 14px !important;
+}
+html[data-view-mode] .sidebar-brand .logo {
+  padding-bottom: 0 !important;
+  border: 0 !important;
+}
+html[data-view-mode] .sidebar-brand .logo::after {
+  display: none !important;
+}
+.sidebar-brand {
+  padding-bottom: 16px;
+}
+.sidebar-brand .logo-mark {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+}
+.shell:not(.pc-admin-workspace) > .sidebar > nav {
+  z-index: 2;
+  margin-top: clamp(18px, 4vh, 36px);
+  padding-bottom: 10px;
+}
+.shell:not(.pc-admin-workspace) > .sidebar > nav > div {
+  margin-bottom: 9px;
+}
+.shell:not(.pc-admin-workspace) .sidebar-nav-heading {
+  padding: 8px 12px 9px !important;
+  font-size: 10px !important;
+  letter-spacing: .08em !important;
+}
+.shell:not(.pc-admin-workspace) .sidebar-nav-item {
+  height: 44px;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding-inline: 12px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+.shell:not(.pc-admin-workspace) .sidebar-nav-item > svg {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}
+.sidebar-airline-footer {
+  min-height: 82px;
+  margin-right: -16px;
+  margin-bottom: -14px;
+  margin-left: -16px;
+  padding: 19px 14px 20px;
+}
+.sidebar-airline-footer::before {
+  top: 0;
+  left: -16px;
+}
+@media (max-height: 760px) and (min-width: 1025px) {
+  .shell:not(.pc-admin-workspace) > .sidebar > nav {
+    margin-top: 14px;
+  }
+  .sidebar-airline-footer {
+    min-height: 68px;
+    padding-block: 12px;
+  }
+}
