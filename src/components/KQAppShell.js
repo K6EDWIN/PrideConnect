@@ -46,7 +46,6 @@ export default function KQAppShell({ children }) {
         { href: "/directory", icon: "directory", label: "Stakeholder Directory" },
         { href: "/requests", icon: "requests", label: "Mentorship & Requests" },
         { href: "/messages", icon: "message", label: "Messages" },
-        { href: "/notifications", icon: "bell", label: "Notifications", badge: unreadCount ? String(unreadCount) : null },
       ],
     },
     {
@@ -55,12 +54,6 @@ export default function KQAppShell({ children }) {
         { href: "/flight-reconnect", icon: "flight", label: "Flight Reconnect", badge: "35k Ft" },
         { href: "/opportunities", icon: "opportunity", label: "Aviation Opportunities" },
         { href: "/events", icon: "events", label: "Pride Centre Events" },
-      ],
-    },
-    {
-      heading: "Account",
-      items: [
-        { href: profileHref, icon: "profile", label: session?.user?.role === "ADMIN" ? "Admin Profile" : "My Profile" },
       ],
     },
   ];
@@ -74,14 +67,6 @@ export default function KQAppShell({ children }) {
       ],
     });
   }
-
-  const roleLabels = {
-    ALUMNI: "Pride Centre Alumni",
-    STAFF: "Active Flight & Ground Staff",
-    FORMER_STAFF: "Former KQ Staff",
-    FREQUENT_FLYER: "Frequent Flyer • Asante",
-    ADMIN: "System Administrator",
-  };
 
   const allNavItems = navSections.flatMap((s) => s.items);
   const activeMobileHref = allNavItems.find((item) =>
@@ -97,7 +82,6 @@ export default function KQAppShell({ children }) {
     router.push(target);
   };
 
-  const [navQuery, setNavQuery] = useState("");
   const pageTitles = [
     ["/admin/frequent-flyers", "Asante reviews"],
     ["/recommendations", "Matches"],
@@ -116,12 +100,6 @@ export default function KQAppShell({ children }) {
     ? { href: "/directory", label: "Browse directory" }
     : { href: "/recommendations", label: "View matches" };
 
-  const submitNavSearch = (event) => {
-    event.preventDefault();
-    const query = navQuery.trim();
-    router.push(query ? `/directory?q=${encodeURIComponent(query)}` : "/directory");
-  };
-
   return (
     <div className="shell">
       <a className="app-skip-link" href="#main-content">Skip to main content</a>
@@ -129,17 +107,8 @@ export default function KQAppShell({ children }) {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <KQLogo />
+          <span className="sidebar-version">v2.4</span>
         </div>
-
-        <form className="sidebar-search" onSubmit={submitNavSearch}>
-          <Icon name="search" size={15} />
-          <input
-            aria-label="Search the directory"
-            placeholder="Search"
-            value={navQuery}
-            onChange={(event) => setNavQuery(event.target.value)}
-          />
-        </form>
 
         <nav className="flex-1 overflow-y-auto">
           {navSections.map((section, idx) => (
@@ -168,44 +137,10 @@ export default function KQAppShell({ children }) {
           ))}
         </nav>
 
-        {session?.user && (
-          <div className="sidebar-profile mt-auto">
-            <Link
-              href={profileHref}
-              className="flex items-center gap-2.5 overflow-hidden flex-1 min-w-0 hover:opacity-95 transition"
-              title="View your profile"
-            >
-              <div className="relative shrink-0">
-                <Avatar
-                  name={session.user.name || session.user.email}
-                  src={session.user.image}
-                  userId={session.user.id}
-                  size="sm"
-                  role={session.user.role}
-                />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
-              </div>
-              <div className="truncate flex-1 min-w-0">
-                <b className="truncate text-slate-900 text-xs block font-semibold leading-tight">
-                  {session.user.name || session.user.email?.split("@")[0]}
-                </b>
-                <small className="text-slate-500 text-[11px] block truncate leading-tight mt-0.5">
-                  {roleLabels[session.user.role] || "Verified Member"}
-                </small>
-              </div>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => signOut({ callbackUrl: "/login" })}
-              title="Log out of Kenya Airways PrideConnect"
-              aria-label="Log out"
-              className="sidebar-logout"
-            >
-              <Icon name="logout" size={15} />
-            </button>
-          </div>
-        )}
+        <div className="sidebar-airline-footer" aria-label="Kenya Airways, The Pride of Africa">
+          <strong>Kenya Airways</strong>
+          <span>The Pride of Africa</span>
+        </div>
       </aside>
 
       {/* Main Content Area */}
@@ -295,6 +230,9 @@ export default function KQAppShell({ children }) {
                 <Link href={primaryAction.href} className="shell-cta">
                   {primaryAction.label}
                 </Link>
+                <button type="button" onClick={() => signOut({ callbackUrl: "/login" })} className="shell-header-logout" aria-label="Log out" title="Log out">
+                  <Icon name="logout" size={16} />
+                </button>
               </div>
             ) : (
               <Link href="/login" className="btn btn-primary btn-sm">
