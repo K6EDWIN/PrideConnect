@@ -298,37 +298,6 @@ html[data-view-mode] .pc-admin-workspace .pc-admin-side-search input {
   border: 1px solid var(--pc-accent-border);
 }
 
-.pc-admin-workspaces {
-  padding-top: 6px;
-  border-top: 1px solid var(--pc-border);
-}
-.pc-admin-workspace-links {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.pc-admin-workspace-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  color: var(--pc-muted);
-  font-size: 13px;
-  font-weight: 500;
-  transition: background 0.14s, color 0.14s;
-}
-.pc-admin-workspace-link:hover {
-  background: var(--pc-soft);
-  color: var(--pc-text);
-}
-.pc-admin-workspace-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2.5px;
-  flex-shrink: 0;
-}
 .pc-admin-side-empty {
   margin: 8px 10px;
   color: var(--pc-muted);
@@ -530,28 +499,6 @@ html[data-view-mode] .pc-admin-workspace > header.pc-admin-header,
   border-radius: 999px;
   background: var(--pc-accent);
   border: 1.5px solid var(--pc-panel);
-}
-
-.pc-admin-share {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--pc-accent);
-  color: #ffffff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(200, 16, 46, 0.22);
-  transition: background 0.15s, transform 0.1s;
-  white-space: nowrap;
-}
-.pc-admin-share:hover {
-  background: #a00d24;
 }
 
 /* ---------- 4-Column Hairline KPI Strip with Sparklines ---------- */
@@ -1470,8 +1417,7 @@ html[data-view-mode] .pc-admin-workspace .pc-admin-row-actions .btn:hover:not(:d
     flex-direction: row;
     flex-shrink: 0;
   }
-  .pc-admin-side-label,
-  .pc-admin-workspaces {
+  .pc-admin-side-label {
     display: none;
   }
   .pc-admin-nav {
