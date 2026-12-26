@@ -547,7 +547,7 @@ export default function AdminPage() {
       {/* ============================================================== */}
       {/* 3. MAIN TAB CONTENT AREA                                      */}
       {/* ============================================================== */}
-      <main className="pc-admin-main" aria-label="Administrator workspace content">
+      <main className="pc-admin-main" data-tab={activeTab} aria-label="Administrator workspace content">
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center justify-between shadow-xs">
             <span className="font-semibold">{error}</span>
