@@ -76,6 +76,7 @@ export default function AdminPage() {
   const [pendingUserId, setPendingUserId] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
   const [toastKind, setToastKind] = useState("success");
+  const [toastUndo, setToastUndo] = useState(null);
   const toastTimer = useRef(null);
   const [adminAccess, setAdminAccess] = useState({ admins: [], invitations: [], currentAdminId: "" });
   const [adminAccessLoading, setAdminAccessLoading] = useState(false);
@@ -159,6 +160,17 @@ export default function AdminPage() {
       router.push("/login");
     }
   }, [status, router]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const requestedTab = params.get("tab");
+      if (["telemetry", "stakeholders", "reports", "model", "recommender", "admins", "audit"].includes(requestedTab)) setActiveTab(requestedTab);
+      const requestedStatus = params.get("status");
+      if (["ALL", "VERIFIED", "UNVERIFIED", "SUSPENDED"].includes(requestedStatus)) setStatusFilter(requestedStatus);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -431,11 +443,12 @@ export default function AdminPage() {
     setSimError("");
   };
 
-  const showToast = (msg, kind = "success") => {
+  const showToast = (msg, kind = "success", undo = null) => {
     clearTimeout(toastTimer.current);
     setToastMessage(msg);
     setToastKind(kind);
-    toastTimer.current = setTimeout(() => setToastMessage(""), 4000);
+    setToastUndo(undo);
+    toastTimer.current = setTimeout(() => { setToastMessage(""); setToastUndo(null); }, 5000);
   };
 
   const runAction = async (userId, action, quiet = false) => {
@@ -459,7 +472,11 @@ export default function AdminPage() {
             ? "Stakeholder verification badge revoked."
             : action === "suspend"
               ? "Stakeholder account suspended and active sessions invalidated."
-              : "Stakeholder account restored to active standing."
+              : "Stakeholder account restored to active standing.",
+        "success",
+        ({ verify: "unverify", unverify: "verify", suspend: "unsuspend" }[action])
+          ? { userId, action: ({ verify: "unverify", unverify: "verify", suspend: "unsuspend" }[action]) }
+          : null
       );
       return { ok: true };
     } catch (err) {
@@ -467,6 +484,21 @@ export default function AdminPage() {
       const message = err.message || "Could not complete that action.";
       if (!quiet) showToast(message, "error");
       return { ok: false, error: message };
+    }
+  };
+
+  const undoLastAction = async () => {
+    if (!toastUndo) return;
+    const undo = toastUndo;
+    clearTimeout(toastTimer.current);
+    setToastMessage("");
+    setToastUndo(null);
+    const result = await runAction(undo.userId, undo.action, true);
+    if (result.ok) {
+      showToast("The stakeholder action was undone.");
+      void Promise.resolve().then(refreshSummary);
+    } else {
+      showToast(`Undo failed: ${result.error}`, "error");
     }
   };
 
@@ -542,11 +574,20 @@ export default function AdminPage() {
         <div role="status" aria-live="polite" className={`fixed bottom-6 right-6 z-50 max-w-[min(92vw,26rem)] text-white px-4 py-3 rounded-xl shadow-2xl border text-xs flex items-center gap-2 ${toastKind === "error" ? "bg-red-950 border-red-700" : "bg-[#071626] border-slate-700"}`}>
           <Icon name={toastKind === "error" ? "close" : "check"} size={16} className={toastKind === "error" ? "text-red-300" : "text-emerald-400"} />
           <span>{toastMessage}</span>
+          {toastUndo && <button type="button" className="pc-admin-toast-undo" onClick={undoLastAction}>Undo</button>}
         </div>
       )}
 
       <AdminHeader activeTab={activeTab} onTab={setActiveTab} session={session}
-        onLogout={() => signOut({ callbackUrl: "/login" })} stats={stats} openReports={openReports} admins={adminAccess.admins} />
+        onLogout={() => signOut({ callbackUrl: "/login" })} stats={stats} openReports={openReports} admins={adminAccess.admins}
+        onStatSelect={(target) => {
+          if (target === "reports") { setActiveTab("reports"); return; }
+          setActiveTab("stakeholders");
+          setUsersPage(1);
+          setUserSearch("");
+          setRoleFilter("ALL");
+          setStatusFilter(target);
+        }} />
 
       {/* ============================================================== */}
       {/* 3. MAIN TAB CONTENT AREA                                      */}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar, Button } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
 import StakeholderFilters, { STAKEHOLDER_ROLES } from "./StakeholderFilters";
@@ -95,9 +95,19 @@ export default function StakeholderDirectory({
   const scope = JSON.stringify([search, roleFilter, statusFilter, sortOrder, page]);
   const [selection, setSelection] = useState({ scope: "", ids: [] });
   const [viewMode, setViewMode] = useState("table");
+  const [detailsUser, setDetailsUser] = useState(null);
+  const detailCloseRef = useRef(null);
   const ids = selection.scope === scope ? selection.ids : [];
   const selected = users.filter((user) => ids.includes(user.id));
   const allVisibleSelected = users.length > 0 && users.every((user) => ids.includes(user.id));
+
+  useEffect(() => {
+    if (!detailsUser) return undefined;
+    detailCloseRef.current?.focus();
+    const closeOnEscape = (event) => { if (event.key === "Escape") setDetailsUser(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [detailsUser]);
 
   const toggle = (id) =>
     setSelection({
@@ -125,10 +135,10 @@ export default function StakeholderDirectory({
     clearSelection();
   };
 
-  const handleExportCsv = () => {
-    if (!users.length) return;
+  const handleExportCsv = (exportUsers = users) => {
+    if (!exportUsers.length) return;
     const headers = ["Name", "Email", "Persona", "Department", "Status", "Readiness", "Joined"];
-    const rows = users.map((user) => {
+    const rows = exportUsers.map((user) => {
       const standing = user.isSuspended ? "Suspended" : user.isVerified ? "Verified" : "Pending";
       return [
         user.profile?.fullName || "Unregistered Profile",
@@ -285,7 +295,22 @@ export default function StakeholderDirectory({
                   const standing = user.isSuspended ? "Suspended" : user.isVerified ? "Verified" : "Pending";
                   const checked = ids.includes(user.id);
                   return (
-                    <tr key={user.id} data-selected={checked || undefined}>
+                    <tr
+                      key={user.id}
+                      data-selected={checked || undefined}
+                      tabIndex={0}
+                      aria-label={`Open details for ${name}`}
+                      onClick={(event) => {
+                        if (event.target.closest("button, input, a, select, textarea")) return;
+                        setDetailsUser(user);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                          event.preventDefault();
+                          setDetailsUser(user);
+                        }
+                      }}
+                    >
                       <td className="pc-col-check">
                         <input
                           type="checkbox"
@@ -411,6 +436,38 @@ export default function StakeholderDirectory({
         </div>
       </section>
 
+      {detailsUser && (
+        <div
+          className="pc-admin-detail-backdrop"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsUser(null); }}
+        >
+          <aside className="pc-admin-detail-panel" role="dialog" aria-modal="true" aria-label="Stakeholder details">
+            <button ref={detailCloseRef} type="button" className="pc-admin-detail-close" aria-label="Close stakeholder details" onClick={() => setDetailsUser(null)}>
+              <Icon name="close" size={17} />
+            </button>
+            <div className="pc-admin-detail-person">
+              <Avatar name={detailsUser.profile?.fullName || detailsUser.email} src={detailsUser.profile?.avatarUrl} userId={detailsUser.id} role={detailsUser.role} size="md" />
+              <div><h2>{detailsUser.profile?.fullName || "Unregistered Profile"}</h2><p>{roleLabel(detailsUser.role)}</p></div>
+            </div>
+            <dl className="pc-admin-detail-list">
+              <div><dt>Email</dt><dd>{detailsUser.email}<button type="button" onClick={() => navigator.clipboard?.writeText(detailsUser.email)}>Copy</button></dd></div>
+              <div><dt>Department / Unit</dt><dd>{detailsUser.profile?.department || "Unassigned"}</dd></div>
+              <div><dt>Status</dt><dd>{detailsUser.isSuspended ? "Suspended" : detailsUser.isVerified ? "Verified" : "Pending"}</dd></div>
+              <div><dt>Readiness</dt><dd>{detailsUser.readinessScore ?? 0}/10</dd></div>
+              <div><dt>Joined</dt><dd>{formatDate(detailsUser.createdAt)}</dd></div>
+            </dl>
+            <div className="pc-admin-detail-actions">
+              {availableActions(detailsUser).map((action) => (
+                <Button key={action} size="sm" variant="secondary" disabled={busy} onClick={() => {
+                  if (action === "suspend" && !window.confirm(`Suspend ${detailsUser.profile?.fullName || detailsUser.email}?`)) return;
+                  onAction(detailsUser.id, action);
+                }}>{ACTION_LABELS[action]}</Button>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
+
       {selected.length > 0 && (
         <div className="pc-admin-bulk" role="group" aria-label="Bulk stakeholder actions">
           <span className="pc-admin-bulk-count">Selected: <strong>{selected.length}</strong></span>
@@ -421,6 +478,9 @@ export default function StakeholderDirectory({
               <span>{ACTION_LABELS[action]}</span>
             </button>
           ))}
+          <button type="button" className="pc-admin-bulk-btn" disabled={busy} onClick={() => handleExportCsv(selected)}>
+            <Icon name="download" size={14} /><span>Export</span>
+          </button>
           <button type="button" className="pc-admin-discard" disabled={busy} onClick={clearSelection}>
             Discard
           </button>

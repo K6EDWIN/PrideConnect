@@ -2,8 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Avatar, KQLogo } from "@/components/KQBrand";
 import { Icon } from "@/components/KQIcons";
-import Sparkline from "@/components/Sparkline";
 import { ViewModeToggle } from "@/components/ViewMode";
+
+function CountUp({ value }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (typeof value !== "number") return undefined;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame;
+    const started = performance.now();
+    const duration = reducedMotion ? 0 : 360;
+    const tick = (now) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      setShown(Math.round(value * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{typeof value === "number" ? shown.toLocaleString() : "—"}</>;
+}
 
 export const ADMIN_TABS = [
   ["telemetry", "Engagement", "Community Interactions & Engagement Funnel", "dashboard", "operations"],
@@ -27,93 +46,28 @@ const WORKSPACE_LINKS = [
   { href: "/notifications", label: "Notifications", dot: "#f59e0b" },
 ];
 
-function roleSeries(stats) {
-  const values = Object.values(stats?.usersByRole || {}).filter((v) => typeof v === "number");
-  return values.length >= 2 ? values : [0, 1];
-}
-
-export function AdminStats({ stats, openReports }) {
+export function AdminStats({ stats, openReports, onSelect }) {
   const total = stats?.totalUsers;
   const verified = stats?.verifiedUsers;
   const suspended = stats?.suspendedUsers;
-  const verifiedShare = total ? Math.round((verified / total) * 100) : 0;
-  const suspendedShare = total ? Math.round(((suspended || 0) / total) * 100) : 0;
-  const baseRoles = roleSeries(stats);
-  const requestSeries = [
-    stats?.connectionRequestsByStatus?.PENDING || 0,
-    stats?.mentorshipRequestsByStatus?.PENDING || 0,
-    stats?.connectionRequestsByStatus?.ACCEPTED || 0,
-    stats?.mentorshipRequestsByStatus?.ACCEPTED || 0,
-    stats?.totalEvents || 0,
-    stats?.totalOpportunities || 0,
-  ];
-  const engagementSeries = requestSeries.some((v) => v > 0) ? requestSeries : baseRoles;
-  const pendingCount = typeof total === "number" && typeof verified === "number" ? Math.max(0, total - verified) : 0;
-  const standingSeries = [pendingCount, Math.max(0, verified || 0), Math.max(0, suspended || 0), Math.max(1, total || 0)];
-  const reportSeries = [
-    Math.max(0, openReports || 0),
-    stats?.totalFlightReconnects || 0,
-    stats?.totalOpportunities || 0,
-    stats?.totalEvents || 0,
-  ];
-
   const tiles = [
-    {
-      label: "Total Stakeholders",
-      value: total,
-      trend: total ? `${verifiedShare}%` : null,
-      sub: total ? "verified share" : "Live roster",
-      tone: "up",
-      color: "#c8102e",
-      values: baseRoles,
-    },
-    {
-      label: "Verified Standing",
-      value: verified,
-      trend: total ? `${verifiedShare}%` : null,
-      sub: total ? "of roster" : "Awaiting profiles",
-      tone: "up",
-      color: "#16a34a",
-      values: standingSeries,
-    },
-    {
-      label: "Suspended Accounts",
-      value: suspended,
-      trend: total ? `${suspendedShare}%` : null,
-      sub: suspended ? "needs review" : "all clear",
-      tone: suspended ? "down" : "up",
-      color: suspended ? "#e11d48" : "#0ea5e9",
-      values: engagementSeries,
-    },
-    {
-      label: "Open Reports",
-      value: openReports,
-      trend: typeof openReports === "number" ? (openReports > 0 ? "Queue" : "Clear") : null,
-      sub: openReports ? "awaiting review" : "no pending items",
-      tone: openReports ? "down" : "up",
-      color: openReports ? "#f59e0b" : "#16a34a",
-      values: reportSeries,
-    },
+    { label: "Total Stakeholders", value: total, target: "ALL" },
+    { label: "Verified", value: verified, target: "VERIFIED" },
+    { label: "Suspended", value: suspended, target: "SUSPENDED" },
+    { label: "Open Reports", value: openReports, target: "reports" },
   ];
 
   return (
     <div className="pc-admin-stats">
       {tiles.map((tile) => (
-        <div className="pc-admin-stat" key={tile.label}>
+        <button type="button" className="pc-admin-stat" key={tile.label} onClick={() => onSelect?.(tile.target)} aria-label={`${tile.label}: ${typeof tile.value === "number" ? tile.value.toLocaleString() : "not available"}`}>
           <div className="pc-admin-stat-copy">
             <span className="pc-admin-stat-label">{tile.label}</span>
             <div className="pc-admin-stat-row">
-              <strong>{typeof tile.value === "number" ? tile.value.toLocaleString() : "—"}</strong>
-              {tile.trend && (
-                <small className={`pc-admin-trend ${tile.tone}`} title={tile.sub}>
-                  <Icon name={tile.tone === "down" ? "trendDown" : "trendUp"} size={12} />
-                  <span>{tile.trend}</span>
-                </small>
-              )}
+              <strong><CountUp value={tile.value} /></strong>
             </div>
           </div>
-          <Sparkline values={tile.values} color={tile.color} width={86} height={34} />
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -127,6 +81,8 @@ export default function AdminHeader({
   stats,
   openReports,
   admins = [],
+  onStatSelect,
+  showStats = true,
 }) {
   const [query, setQuery] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState({});
@@ -172,13 +128,6 @@ export default function AdminHeader({
     return null;
   };
 
-  const displayAdmins = admins.length > 0
-    ? admins
-    : session?.user
-      ? [{ id: session.user.id || "self", email: session.user.email, profile: { fullName: session.user.name } }]
-      : [];
-  const visibleAvatars = displayAdmins.slice(0, 3);
-  const extraAdmins = Math.max(0, displayAdmins.length - visibleAvatars.length);
 
   return (
     <>
@@ -335,34 +284,13 @@ export default function AdminHeader({
               {typeof openReports === "number" && openReports > 0 && <span className="pc-admin-bell-dot" aria-hidden="true" />}
             </Link>
 
-            {displayAdmins.length > 0 && (
-              <button
-                type="button"
-                className="pc-admin-avatar-stack"
-                onClick={() => onTab("admins")}
-                title={`Manage ${displayAdmins.length} active administrator${displayAdmins.length === 1 ? "" : "s"}`}
-                aria-label={`Manage ${displayAdmins.length} active administrators`}
-              >
-                {visibleAvatars.map((admin) => (
-                  <Avatar
-                    key={admin.id}
-                    name={admin.profile?.fullName || admin.email}
-                    userId={admin.id}
-                    role="ADMIN"
-                    size="sm"
-                  />
-                ))}
-                {extraAdmins > 0 && <span className="pc-admin-avatar-extra">+{extraAdmins}</span>}
-              </button>
-            )}
-
             <button type="button" className="pc-admin-share" onClick={() => onTab("admins")}>
               <Icon name="share" size={14} />
               <span>Share Access</span>
             </button>
           </div>
         </div>
-        <AdminStats stats={stats} openReports={openReports} />
+        {showStats && <AdminStats stats={stats} openReports={openReports} onSelect={onStatSelect} />}
       </header>
     </>
   );
