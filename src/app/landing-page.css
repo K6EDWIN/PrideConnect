@@ -355,3 +355,52 @@ html[data-view-mode] .duply-page :is(h1, h2, h3) {
   font-family: var(--font-sans, "Inter", sans-serif);
   color: var(--foreground) !important;
 }
+
+@media (min-width: 1280px) {
+  .duply-page {
+    --gutter: clamp(36px, 4.5vw, 65px);
+  }
+
+  .duply-page .site-header-inner {
+    gap: 22px;
+    padding-block: 14px;
+  }
+
+  .duply-page .nav-list {
+    gap: 27px;
+  }
+
+  .duply-page .nav-link {
+    font-size: 13.5px;
+  }
+
+  .duply-page .hero-content {
+    padding-bottom: 84px;
+  }
+
+  .duply-page .hero-title {
+    font-size: clamp(3.2rem, 4.7vw, 5.2rem);
+  }
+
+  .duply-page .section {
+    padding-top: clamp(68px, 8vw, 112px);
+    padding-bottom: clamp(68px, 8vw, 112px);
+  }
+
+  .duply-page .cohort-grid {
+    gap: 18px;
+    margin-top: 43px;
+  }
+
+  .duply-page .cohort-photo-wrap {
+    height: 228px;
+  }
+
+  .duply-page .connections-visual {
+    height: min(540px, 68vh);
+  }
+
+  .duply-page .reconnect-card {
+    min-height: 490px;
+  }
+}
