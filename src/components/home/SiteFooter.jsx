@@ -7,9 +7,9 @@ export function SiteFooter({ signedIn, portalHref }) {
     <footer className="site-footer" id="join">
       <div className="join-block">
         <Image src="/images/imported/image_4.svg" alt="" width={58} height={58} className="join-logo" unoptimized />
-        <p className="label-badge"><span className="label-dot" aria-hidden="true" />Join the network</p>
+        <p className="label-badge"><span className="label-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m22 2-8 20-3-9-9-3 20-8Z" /></svg></span>Join the network</p>
         <h2 className="join-title">A stronger network starts with a <span className="join-title-accent">conversation.</span></h2>
-        <p className="join-copy">Discover mentors, professional peers, events, and opportunities with PrideConnect — across routes, roles and years.</p>
+        <p className="join-copy">Discover mentors, professional peers, events, and opportunities with PrideConnect, across routes, roles and years.</p>
         <div className="join-actions">
           <Link className="pill-btn btn-primary join-cta" href={joinHref}>{signedIn ? "Open your workspace" : "Join PrideConnect"}<span aria-hidden="true">→</span></Link>
         </div>
@@ -44,7 +44,7 @@ export function SiteFooter({ signedIn, portalHref }) {
       </div>
 
       <div className="footer-bottom">
-        <span className="footer-bottom-line"><span className="footer-bottom-dot" aria-hidden="true" />Kenya Airways — People connected by the journey</span>
+        <span className="footer-bottom-line"><span className="footer-bottom-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m22 2-8 20-3-9-9-3 20-8Z" /></svg></span>Kenya Airways. People connected by the journey</span>
         <span>Staff · Alumni · Frequent flyers · Partners</span>
       </div>
     </footer>
