@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from "react";
 
-const ViewModeContext = createContext({ mode: "classic", toggle: () => {} });
+const ViewModeContext = createContext({ mode: "modern", toggle: () => {} });
 const STORAGE_KEY = "prideconnect-view-mode";
 const CHANGE_EVENT = "prideconnect-view-mode-change";
 
@@ -16,11 +16,11 @@ function subscribe(callback) {
 }
 
 function getSnapshot() {
-  return window.localStorage.getItem(STORAGE_KEY) === "modern" ? "modern" : "classic";
+  return window.localStorage.getItem(STORAGE_KEY) === "classic" ? "classic" : "modern";
 }
 
 function getServerSnapshot() {
-  return "classic";
+  return "modern";
 }
 
 function setSavedMode(mode) {
