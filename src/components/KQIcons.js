@@ -242,6 +242,9 @@ export function Icon({ name, size = 18, className = "" }) {
       viewBox="0 0 24 24"
       width={size}
       stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
       {paths[name] || null}
     </svg>
