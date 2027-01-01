@@ -4474,3 +4474,62 @@ html[data-view-mode="modern"] .smart-matches-shell .smart-match-topline { align-
   .smart-matches-page .dash-kpi,
   .smart-matches-page .smart-match-card { transition: none !important; }
 }
+
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html[data-view-mode="classic"] {
+  --page-glow: 350 85% 42%;
+}
+
+html[data-view-mode="classic"] body {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+html[data-view-mode="classic"] body::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: -4%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 18%, hsl(var(--page-glow) / .09), transparent 32rem),
+    radial-gradient(ellipse at 12% 88%, hsl(var(--page-glow) / .045), transparent 33rem),
+    linear-gradient(145deg, #f8f9fa 0%, var(--bg-page) 58%, #edf0f4 100%);
+  animation: ambient-glow-drift 24s ease-in-out infinite alternate;
+}
+
+html[data-view-mode="classic"] body > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-view-mode="modern"] {
+  --page-glow: 350 84% 60%;
+}
+
+html[data-view-mode="modern"] body::before {
+  inset: -4%;
+  background-size: 135% 135%, 135% 135%, 135% 135%, 100% 100%;
+  animation: ambient-glow-drift 24s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-glow-drift {
+  from { transform: translate3d(-.7%, -.5%, 0) scale(1.02); }
+  to { transform: translate3d(.7%, .5%, 0) scale(1.07); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-view-mode] body::before {
+    animation: none;
+  }
+}
